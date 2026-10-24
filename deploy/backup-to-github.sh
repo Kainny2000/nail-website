@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Snapshot the local uploads + manifest into a private GitHub repo.
-# Runs every 4 hours via cron. The main repo (bareformbysh.com code) stays the
+# Runs every 4 hours via cron. The main repo (coconailsut.com code) stays the
 # source of truth for code; this private repo is purely an offsite backup of
 # user-uploaded content, in case the home PC's disk dies.
 set -euo pipefail
@@ -43,7 +43,7 @@ if git diff --cached --quiet; then
   exit 0
 fi
 
-git -c user.email="nail-backup@bareformbysh.com" \
+git -c user.email="nail-backup@coconailsut.com" \
     -c user.name="nail-backup" \
     commit -q -m "backup: $(date -Iseconds)"
 git push -q origin "$BRANCH"
