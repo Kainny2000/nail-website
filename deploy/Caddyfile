@@ -1,4 +1,4 @@
-# Caddy configuration for bareformbysh.com
+# Caddy configuration for coconailsut.com
 #
 # Notes:
 # - Listens on 80 and 443 on the public NIC. Caddy terminates TLS using
@@ -9,7 +9,7 @@
 
 import /etc/caddy/caddy.env
 
-bareformbysh.com, www.bareformbysh.com {
+coconailsut.com, www.coconailsut.com {
     encode zstd gzip
 
     reverse_proxy 127.0.0.1:4321 {
@@ -29,7 +29,12 @@ bareformbysh.com, www.bareformbysh.com {
         -Server
     }
 
-    # Redirect apex (bareformbysh.com) to www or vice versa. Pick one.
-    @www host www.bareformbysh.com
-    redir @www https://bareformbysh.com{uri} 301
+    # Redirect www (www.coconailsut.com) to the canonical apex domain.
+    @www host www.coconailsut.com
+    redir @www https://coconailsut.com{uri} 301
+}
+
+# Legacy domain — permanently redirect all traffic to the new domain.
+bareformbysh.com, www.bareformbysh.com {
+    redir https://coconailsut.com{uri} 301
 }

@@ -74,7 +74,7 @@ export function newTotpSecret(): string {
 }
 
 export function otpauthUri(secret: string, login: string): string {
-  return authenticator.keyuri(login, "Bare Form Admin", secret);
+  return authenticator.keyuri(login, "Coco Nails Admin", secret);
 }
 
 export { bcrypt, audit };

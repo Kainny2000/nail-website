@@ -39,13 +39,25 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const pathname = url.pathname;
   const method = request.method.toUpperCase();
   const ip = clientIp(request.headers);
+  const forwardedProto = request.headers.get("x-forwarded-proto") || url.protocol.replace(":", "");
+  const forwardedHost = request.headers.get("x-forwarded-host") || url.host;
+  const hostname = forwardedHost.split(":")[0].toLowerCase();
+  const CANONICAL_HOST = "coconailsut.com";
+  const LEGACY_HOSTS = new Set(["bareformbysh.com", "www.bareformbysh.com"]);
+
+  // Permanent redirects for the old domain (and the new www alias) to the
+  // canonical apex domain. Path and query string are preserved.
+  if (LEGACY_HOSTS.has(hostname) || hostname === `www.${CANONICAL_HOST}`) {
+    return new Response(null, {
+      status: 301,
+      headers: { Location: `https://${CANONICAL_HOST}${pathname}${url.search}` },
+    });
+  }
 
   // CSRF Origin Check for non-safe methods (POST, PUT, PATCH, DELETE)
   // to replace Astro's default checkOrigin which is not proxy-aware.
   if (MUTATING_METHODS.has(method) && !pathname.startsWith("/admin")) {
     const origin = request.headers.get("origin");
-    const forwardedProto = request.headers.get("x-forwarded-proto") || url.protocol.replace(":", "");
-    const forwardedHost = request.headers.get("x-forwarded-host") || url.host;
     const expectedOrigin = `${forwardedProto}://${forwardedHost}`;
     const isSameOrigin = origin === expectedOrigin;
 

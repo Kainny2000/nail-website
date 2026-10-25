@@ -1,4 +1,4 @@
-# Bare Form — Nail Artist Website
+# Coco Nails — Nail Artist Website
 
 A Spanish-language portfolio site for a nail artist (Orem, UT), self-hosted on a home PC with a changing IP.
 
@@ -102,7 +102,7 @@ bash deploy/install-runner.sh <RUNNER_TOKEN>
 
 # 9. Squarespace → Porkbun nameservers (see deploy/setup-server.sh output)
 
-# 10. Open https://bareformbysh.com/admin and complete TOTP enrollment
+# 10. Open https://coconailsut.com/admin and complete TOTP enrollment
 ```
 
 ## Security model
@@ -151,7 +151,7 @@ Reports 80+ stylistic warnings (mostly implicit `any` in JSDoc-style TS) under t
 
 ---
 
-# Bare Form — Sitio de manicurista
+# Coco Nails — Sitio de manicurista
 
 Sitio de portafolio en español para una manicurista (Orem, UT), auto-alojado en un PC de casa con IP dinámica.
 
@@ -224,7 +224,7 @@ bash deploy/install-runner.sh <RUNNER_TOKEN>
 
 # 9. Squarespace → nameservers de Porkbun (ver salida de deploy/setup-server.sh)
 
-# 10. Abre https://bareformbysh.com/admin y completa la inscripción de TOTP
+# 10. Abre https://coconailsut.com/admin y completa la inscripción de TOTP
 ```
 
 ## Modelo de seguridad
