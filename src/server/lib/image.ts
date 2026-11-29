@@ -51,7 +51,7 @@ export async function validateAndProcess(buffer: Buffer) {
   }
   if (buffer.length > MAX_BYTES) {
     throw new ImageValidationError(
-      `File too large (${(buffer.length / 1024 / 1024).toFixed(1)} MB > 8 MB)`
+      `File too large (${(buffer.length / 1024 / 1024).toFixed(1)} MB > 8 MB)`,
     );
   }
   const fmt = detectFormat(buffer);
@@ -60,7 +60,7 @@ export async function validateAndProcess(buffer: Buffer) {
   }
   if (fmt === "gif") {
     throw new ImageValidationError(
-      "GIF is not supported (animated images cannot be safely re-encoded)"
+      "GIF is not supported (animated images cannot be safely re-encoded)",
     );
   }
 
@@ -73,16 +73,14 @@ export async function validateAndProcess(buffer: Buffer) {
     try {
       decoded = await heicDecode({ buffer });
     } catch (err) {
-      throw new ImageValidationError(
-        `Could not decode HEIC image: ${(err as Error).message}`
-      );
+      throw new ImageValidationError(`Could not decode HEIC image: ${(err as Error).message}`);
     }
     width = decoded.width;
     height = decoded.height;
     const rawPixels = Buffer.from(
       decoded.data.buffer,
       decoded.data.byteOffset,
-      decoded.data.byteLength
+      decoded.data.byteLength,
     );
     pipeline = sharp(rawPixels, {
       raw: { width, height, channels: 4 },
@@ -93,18 +91,14 @@ export async function validateAndProcess(buffer: Buffer) {
     try {
       pipeline = sharp(buffer, { failOn: "error", limitInputPixels: 50_000_000 });
     } catch (err) {
-      throw new ImageValidationError(
-        `Image could not be decoded: ${(err as Error).message}`
-      );
+      throw new ImageValidationError(`Image could not be decoded: ${(err as Error).message}`);
     }
 
     let metadata;
     try {
       metadata = await pipeline.metadata();
     } catch (err) {
-      throw new ImageValidationError(
-        `Image metadata unreadable: ${(err as Error).message}`
-      );
+      throw new ImageValidationError(`Image metadata unreadable: ${(err as Error).message}`);
     }
     width = metadata.width!;
     height = metadata.height!;
@@ -125,9 +119,7 @@ export async function validateAndProcess(buffer: Buffer) {
       .webp({ quality: WEBP_QUALITY, effort: 4 })
       .toBuffer();
   } catch (err) {
-    throw new ImageValidationError(
-      `Could not process image: ${(err as Error).message}`
-    );
+    throw new ImageValidationError(`Could not process image: ${(err as Error).message}`);
   }
 
   const filename = `${randomToken(16)}.webp`;

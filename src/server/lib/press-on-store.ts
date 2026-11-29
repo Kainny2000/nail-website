@@ -73,7 +73,7 @@ export async function getPressOnCard(id: string): Promise<PressOnCard | null> {
 }
 
 export async function createPressOnCard(
-  data: Omit<PressOnCard, "id" | "createdAt" | "updatedAt" | "order"> & { order?: number }
+  data: Omit<PressOnCard, "id" | "createdAt" | "updatedAt" | "order"> & { order?: number },
 ): Promise<PressOnCard> {
   const cards = await getPressOnCards();
   const now = new Date().toISOString();
@@ -91,7 +91,7 @@ export async function createPressOnCard(
 
 export async function updatePressOnCard(
   id: string,
-  patch: Partial<Omit<PressOnCard, "id" | "createdAt">>
+  patch: Partial<Omit<PressOnCard, "id" | "createdAt">>,
 ): Promise<PressOnCard | null> {
   const cards = await getPressOnCards();
   const idx = cards.findIndex((c) => c.id === id);

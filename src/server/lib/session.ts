@@ -39,9 +39,7 @@ export function readSession(cookieHeader: string | null): any {
   const value = verifySigned(raw);
   if (!value) return null;
   try {
-    const parsed = JSON.parse(
-      Buffer.from(value, "base64url").toString("utf8")
-    );
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
     if (
       typeof parsed === "object" &&
       parsed !== null &&
@@ -75,7 +73,7 @@ export function issueSession(res: Response, { uid, login }: { uid: string; login
       sameSite: "lax" as const,
       path: "/",
       maxAge: ONE_HOUR,
-    })
+    }),
   );
   res.headers.append(
     "Set-Cookie",
@@ -85,7 +83,7 @@ export function issueSession(res: Response, { uid, login }: { uid: string; login
       sameSite: "lax" as const,
       path: "/",
       maxAge: ONE_HOUR,
-    })
+    }),
   );
 }
 
@@ -101,7 +99,7 @@ export function issuePreAuth(res: Response, { uid, login }: { uid: string; login
       sameSite: "lax" as const,
       path: "/",
       maxAge: PRE_TTL,
-    })
+    }),
   );
 }
 
@@ -113,9 +111,7 @@ export function readPreAuth(cookieHeader: string | null): any {
   const value = verifySigned(raw);
   if (!value) return null;
   try {
-    const parsed = JSON.parse(
-      Buffer.from(value, "base64url").toString("utf8")
-    );
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
     if (
       typeof parsed === "object" &&
       parsed !== null &&
@@ -139,13 +135,10 @@ export function clearAll(res: Response) {
     maxAge: 0,
   };
   res.headers.append("Set-Cookie", cookie.serialize(COOKIE_NAME, "", opts));
+  res.headers.append("Set-Cookie", cookie.serialize(PRE_COOKIE_NAME, "", opts));
   res.headers.append(
     "Set-Cookie",
-    cookie.serialize(PRE_COOKIE_NAME, "", opts)
-  );
-  res.headers.append(
-    "Set-Cookie",
-    cookie.serialize(CSRF_COOKIE_NAME, "", { ...opts, httpOnly: false })
+    cookie.serialize(CSRF_COOKIE_NAME, "", { ...opts, httpOnly: false }),
   );
 }
 
@@ -157,13 +150,10 @@ export function clearPreAuth(res: Response) {
     path: "/",
     maxAge: 0,
   };
+  res.headers.append("Set-Cookie", cookie.serialize(PRE_COOKIE_NAME, "", opts));
   res.headers.append(
     "Set-Cookie",
-    cookie.serialize(PRE_COOKIE_NAME, "", opts)
-  );
-  res.headers.append(
-    "Set-Cookie",
-    cookie.serialize(CSRF_COOKIE_NAME, "", { ...opts, httpOnly: false })
+    cookie.serialize(CSRF_COOKIE_NAME, "", { ...opts, httpOnly: false }),
   );
 }
 
@@ -186,7 +176,7 @@ export function ensureCsrfCookie(response: Response, request: Request): string {
       sameSite: "lax" as const,
       path: "/",
       maxAge: ONE_HOUR,
-    })
+    }),
   );
   return token;
 }

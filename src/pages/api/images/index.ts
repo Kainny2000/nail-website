@@ -14,12 +14,6 @@ const AltBody = z.object({
   sections: z.string().optional(),
 });
 
-const UploadResult = {
-  ok: true as boolean,
-  item: {} as Record<string, unknown>,
-  errors: [] as { filename: string; error: string }[],
-};
-
 export const GET: APIRoute = async () => {
   const manifest = await getManifest();
   return new Response(
@@ -33,7 +27,7 @@ export const GET: APIRoute = async () => {
         url: `/api/uploads/${m.filename}`,
       })),
     }),
-    { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }
+    { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } },
   );
 };
 
@@ -80,11 +74,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
   });
   const alt = (altParsed.success && altParsed.data.alt?.trim()) || "";
   const sections = (() => {
-    const raw = altParsed.success && altParsed.data.sections
-      ? altParsed.data.sections
-      : sectionsRaw && typeof sectionsRaw === "string"
-        ? sectionsRaw
-        : "slideshow,gallery,presson";
+    const raw =
+      altParsed.success && altParsed.data.sections
+        ? altParsed.data.sections
+        : sectionsRaw && typeof sectionsRaw === "string"
+          ? sectionsRaw
+          : "slideshow,gallery,presson";
     return raw
       .split(",")
       .map((s: string) => s.trim().toLowerCase())
@@ -115,7 +110,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       });
       return new Response(
         JSON.stringify({ ok: true, item: { ...item, url: `/api/uploads/${item.filename}` } }),
-        { status: 201, headers: { "Content-Type": "application/json" } }
+        { status: 201, headers: { "Content-Type": "application/json" } },
       );
     } catch (err) {
       if (err instanceof ImageValidationError) {
@@ -154,8 +149,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   const allErrors = errors.length > 0;
-  return new Response(
-    JSON.stringify({ ok: true, items: results, errors }),
-    { status: allErrors && results.length === 0 ? 400 : results.length > 0 ? 201 : 200, headers: { "Content-Type": "application/json" } }
-  );
+  return new Response(JSON.stringify({ ok: true, items: results, errors }), {
+    status: allErrors && results.length === 0 ? 400 : results.length > 0 ? 201 : 200,
+    headers: { "Content-Type": "application/json" },
+  });
 };

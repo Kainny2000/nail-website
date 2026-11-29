@@ -22,10 +22,9 @@ export function getEnv(): z.infer<typeof EnvSchema> {
       .join("\n");
     throw new Error(
       `Environment configuration is invalid:\n${issues}\n\n` +
-        `Copy .env.example to .env and fill in the values.`
+        `Copy .env.example to .env and fill in the values.`,
     );
   }
   cached = parsed.data;
   return cached;
 }
-

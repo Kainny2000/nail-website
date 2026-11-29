@@ -1,0 +1,8 @@
+.astro/
+dist/
+node_modules/
+package-lock.json
+src/archived/
+public/icons/
+file_edits/
+cloudflared-linux-amd64.deb

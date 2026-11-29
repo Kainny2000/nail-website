@@ -33,6 +33,6 @@ export const PUT: APIRoute = async ({ request, locals }) => {
       ok: true,
       items: next.map((m) => ({ id: m.id, filename: m.filename })),
     }),
-    { status: 200, headers: { "Content-Type": "application/json" } }
+    { status: 200, headers: { "Content-Type": "application/json" } },
   );
 };

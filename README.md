@@ -107,20 +107,20 @@ bash deploy/install-runner.sh <RUNNER_TOKEN>
 
 ## Security model
 
-| Layer | Control |
-|---|---|
-| Network | UFW (only 2222, 80, 443 inbound), SSH on non-default port, key-only, fail2ban, unattended-upgrades. |
-| TLS | Caddy with Let's Encrypt via Porkbun DNS-01 (works despite dynamic IP). |
-| Process | PM2 under non-root `nail` user. App binds to `127.0.0.1:4321` only. |
-| App | helmet-style headers (HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy). |
-| Auth | Single admin. Bcrypt password (cost 12) + TOTP (RFC 6238, ±1 step). Session in signed cookies. |
-| CSRF | Double-submit cookie on every mutating API request. |
-| Rate limit | 10 / 15 min on `/api/auth/*`; 60 / min on other mutating API. |
-| Image | Magic-byte validation, 8 MB cap, `sharp` re-encode to 1600 px WebP, EXIF strip, no metadata kept. |
-| Files | `nail-uploads/` and `nail-data/` are `chmod 700`. `manifest.json`, `totp.json`, `audit.log` are `chmod 600`. |
-| Backups | Every 4h, `rsync` of uploads + manifest into a private GitHub repo via a dedicated deploy key. |
-| Audit | Every admin action appended to `~/log/audit.log`. |
-| Recovery | If password lost: SSH in as `nail` and edit `.env` `ADMIN_PASSWORD_HASH`. If 2FA lost: delete `~/nail-data/totp.json` and re-enroll on next login. |
+| Layer      | Control                                                                                                                                            |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network    | UFW (only 2222, 80, 443 inbound), SSH on non-default port, key-only, fail2ban, unattended-upgrades.                                                |
+| TLS        | Caddy with Let's Encrypt via Porkbun DNS-01 (works despite dynamic IP).                                                                            |
+| Process    | PM2 under non-root `nail` user. App binds to `127.0.0.1:4321` only.                                                                                |
+| App        | helmet-style headers (HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy).                                    |
+| Auth       | Single admin. Bcrypt password (cost 12) + TOTP (RFC 6238, ±1 step). Session in signed cookies.                                                     |
+| CSRF       | Double-submit cookie on every mutating API request.                                                                                                |
+| Rate limit | 10 / 15 min on `/api/auth/*`; 60 / min on other mutating API.                                                                                      |
+| Image      | Magic-byte validation, 8 MB cap, `sharp` re-encode to 1600 px WebP, EXIF strip, no metadata kept.                                                  |
+| Files      | `nail-uploads/` and `nail-data/` are `chmod 700`. `manifest.json`, `totp.json`, `audit.log` are `chmod 600`.                                       |
+| Backups    | Every 4h, `rsync` of uploads + manifest into a private GitHub repo via a dedicated deploy key.                                                     |
+| Audit      | Every admin action appended to `~/log/audit.log`.                                                                                                  |
+| Recovery   | If password lost: SSH in as `nail` and edit `.env` `ADMIN_PASSWORD_HASH`. If 2FA lost: delete `~/nail-data/totp.json` and re-enroll on next login. |
 
 ## ⚠ Trade-offs you accepted
 
@@ -129,17 +129,17 @@ bash deploy/install-runner.sh <RUNNER_TOKEN>
 
 ## Operations
 
-| Task | Command |
-|---|---|
-| View app logs | `pm2 logs nail` |
-| Restart app | `pm2 restart nail` |
-| View audit log | `tail -f ~/log/audit.log` |
-| View DDNS log | `tail -f ~/log/ddns.log` |
-| Manual deploy | push to `main` (the GitHub Actions self-hosted runner does it) |
-| Manual DDNS update | `bash deploy/update-ddns.sh` |
-| Manual backup | `bash deploy/backup-to-github.sh` |
-| Add a new admin | edit `ADMIN_PASSWORD_HASH` in `.env`, `pm2 restart nail` |
-| Reset 2FA | `rm ~/nail-data/totp.json` and re-enroll at `/admin` |
+| Task               | Command                                                        |
+| ------------------ | -------------------------------------------------------------- |
+| View app logs      | `pm2 logs nail`                                                |
+| Restart app        | `pm2 restart nail`                                             |
+| View audit log     | `tail -f ~/log/audit.log`                                      |
+| View DDNS log      | `tail -f ~/log/ddns.log`                                       |
+| Manual deploy      | push to `main` (the GitHub Actions self-hosted runner does it) |
+| Manual DDNS update | `bash deploy/update-ddns.sh`                                   |
+| Manual backup      | `bash deploy/backup-to-github.sh`                              |
+| Add a new admin    | edit `ADMIN_PASSWORD_HASH` in `.env`, `pm2 restart nail`       |
+| Reset 2FA          | `rm ~/nail-data/totp.json` and re-enroll at `/admin`           |
 
 ## Type check (optional)
 
@@ -229,19 +229,19 @@ bash deploy/install-runner.sh <RUNNER_TOKEN>
 
 ## Modelo de seguridad
 
-| Capa | Control |
-|---|---|
-| Red | UFW (solo 2222, 80, 443 entrantes), SSH en puerto no estándar, solo llave, fail2ban, unattended-upgrades. |
-| TLS | Caddy con Let's Encrypt vía Porkbun DNS-01 (funciona pese a la IP dinámica). |
-| Proceso | PM2 bajo el usuario `nail` sin root. La app escucha solo en `127.0.0.1:4321`. |
-| App | Cabeceras tipo helmet (HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy). |
-| Auth | Un solo admin. Contraseña con Bcrypt (coste 12) + TOTP (RFC 6238, ±1 paso). Sesión en cookies firmadas. |
-| CSRF | Cookie double-submit en cada petición API que modifica estado. |
-| Rate limit | 10 / 15 min en `/api/auth/*`; 60 / min en el resto de API que modifica. |
-| Imágenes | Validación de magic bytes, tope 8 MB, re-codificación con `sharp` a WebP 1600 px, EXIF eliminado. |
-| Archivos | `nail-uploads/` y `nail-data/` en `chmod 700`. `manifest.json`, `totp.json`, `audit.log` en `chmod 600`. |
-| Respaldos | Cada 4h, `rsync` de uploads + manifest a un repo privado de GitHub mediante una llave de despliegue dedicada. |
-| Auditoría | Cada acción admin se agrega a `~/log/audit.log`. |
+| Capa         | Control                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Red          | UFW (solo 2222, 80, 443 entrantes), SSH en puerto no estándar, solo llave, fail2ban, unattended-upgrades.                                              |
+| TLS          | Caddy con Let's Encrypt vía Porkbun DNS-01 (funciona pese a la IP dinámica).                                                                           |
+| Proceso      | PM2 bajo el usuario `nail` sin root. La app escucha solo en `127.0.0.1:4321`.                                                                          |
+| App          | Cabeceras tipo helmet (HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy).                                       |
+| Auth         | Un solo admin. Contraseña con Bcrypt (coste 12) + TOTP (RFC 6238, ±1 paso). Sesión en cookies firmadas.                                                |
+| CSRF         | Cookie double-submit en cada petición API que modifica estado.                                                                                         |
+| Rate limit   | 10 / 15 min en `/api/auth/*`; 60 / min en el resto de API que modifica.                                                                                |
+| Imágenes     | Validación de magic bytes, tope 8 MB, re-codificación con `sharp` a WebP 1600 px, EXIF eliminado.                                                      |
+| Archivos     | `nail-uploads/` y `nail-data/` en `chmod 700`. `manifest.json`, `totp.json`, `audit.log` en `chmod 600`.                                               |
+| Respaldos    | Cada 4h, `rsync` de uploads + manifest a un repo privado de GitHub mediante una llave de despliegue dedicada.                                          |
+| Auditoría    | Cada acción admin se agrega a `~/log/audit.log`.                                                                                                       |
 | Recuperación | Si pierdes la contraseña: SSH como `nail` y edita `ADMIN_PASSWORD_HASH` en `.env`. Si pierdes 2FA: borra `~/nail-data/totp.json` y vuelve a inscribir. |
 
 ## ⚠ Trade-offs que aceptaste
@@ -251,14 +251,14 @@ bash deploy/install-runner.sh <RUNNER_TOKEN>
 
 ## Operaciones
 
-| Tarea | Comando |
-|---|---|
-| Ver logs de la app | `pm2 logs nail` |
-| Reiniciar la app | `pm2 restart nail` |
-| Ver log de auditoría | `tail -f ~/log/audit.log` |
-| Ver log de DDNS | `tail -f ~/log/ddns.log` |
-| Despliegue manual | push a `main` (lo hace el runner auto-hospedado) |
-| Actualización manual de DDNS | `bash deploy/update-ddns.sh` |
-| Respaldo manual | `bash deploy/backup-to-github.sh` |
-| Cambiar contraseña admin | edita `ADMIN_PASSWORD_HASH` en `.env`, `pm2 restart nail` |
-| Resetear 2FA | `rm ~/nail-data/totp.json` y vuelve a inscribir en `/admin` |
+| Tarea                        | Comando                                                     |
+| ---------------------------- | ----------------------------------------------------------- |
+| Ver logs de la app           | `pm2 logs nail`                                             |
+| Reiniciar la app             | `pm2 restart nail`                                          |
+| Ver log de auditoría         | `tail -f ~/log/audit.log`                                   |
+| Ver log de DDNS              | `tail -f ~/log/ddns.log`                                    |
+| Despliegue manual            | push a `main` (lo hace el runner auto-hospedado)            |
+| Actualización manual de DDNS | `bash deploy/update-ddns.sh`                                |
+| Respaldo manual              | `bash deploy/backup-to-github.sh`                           |
+| Cambiar contraseña admin     | edita `ADMIN_PASSWORD_HASH` en `.env`, `pm2 restart nail`   |
+| Resetear 2FA                 | `rm ~/nail-data/totp.json` y vuelve a inscribir en `/admin` |

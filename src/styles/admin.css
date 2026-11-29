@@ -14,12 +14,18 @@
   --radius-sm: 6px;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body.admin-body {
   margin: 0;
   padding: 0;
-  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  font-family:
+    "Outfit",
+    system-ui,
+    -apple-system,
+    sans-serif;
   background: var(--admin-bg);
   color: var(--admin-text);
   min-height: 100vh;
@@ -87,7 +93,9 @@ body.admin-body {
   text-align: center;
 }
 
-.admin-tab:hover { color: var(--admin-text); }
+.admin-tab:hover {
+  color: var(--admin-text);
+}
 .admin-tab.active {
   background: var(--admin-bg);
   color: var(--admin-text);
@@ -118,7 +126,8 @@ body.admin-body {
   margin-bottom: 6px;
 }
 
-.form-input, .form-textarea {
+.form-input,
+.form-textarea {
   width: 100%;
   padding: 10px 14px;
   background: var(--admin-bg);
@@ -130,7 +139,8 @@ body.admin-body {
   transition: border-color 0.2s;
 }
 
-.form-input:focus, .form-textarea:focus {
+.form-input:focus,
+.form-textarea:focus {
   outline: none;
   border-color: #555;
 }
@@ -159,8 +169,13 @@ body.admin-body {
   color: #000;
 }
 
-.btn-primary:hover { opacity: 0.9; }
-.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-primary:hover {
+  opacity: 0.9;
+}
+.btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 
 .btn-secondary {
   background: var(--admin-surface);
@@ -168,14 +183,18 @@ body.admin-body {
   border: 1px solid var(--admin-border);
 }
 
-.btn-secondary:hover { border-color: #555; }
+.btn-secondary:hover {
+  border-color: #555;
+}
 
 .btn-danger {
   background: var(--admin-danger);
   color: #fff;
 }
 
-.btn-danger:hover { background: #b91c1c; }
+.btn-danger:hover {
+  background: #b91c1c;
+}
 
 .btn-sm {
   padding: 6px 12px;
@@ -197,9 +216,10 @@ body.admin-body {
   position: relative;
 }
 
-.upload-zone:hover, .upload-zone.drag-over {
+.upload-zone:hover,
+.upload-zone.drag-over {
   border-color: #555;
-  background: rgba(255,255,255,0.02);
+  background: rgba(255, 255, 255, 0.02);
 }
 
 .upload-zone-icon {
@@ -326,14 +346,21 @@ body.admin-body {
   border: 1px solid var(--admin-border);
   border-radius: var(--radius);
   overflow: hidden;
-  transition: border-color 0.2s, opacity 0.2s, transform 0.15s;
+  transition:
+    border-color 0.2s,
+    opacity 0.2s,
+    transform 0.15s;
   position: relative;
   cursor: grab;
 }
 
-.image-card:active { cursor: grabbing; }
+.image-card:active {
+  cursor: grabbing;
+}
 
-.image-card:hover { border-color: #444; }
+.image-card:hover {
+  border-color: #444;
+}
 
 .image-card.selected {
   border-color: var(--admin-accent);
@@ -347,7 +374,7 @@ body.admin-body {
 .image-card.drag-over {
   border-color: var(--admin-accent);
   transform: scale(1.02);
-  box-shadow: 0 0 12px rgba(255,255,255,0.08);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.08);
 }
 
 .image-card.touch-dragging {
@@ -359,13 +386,13 @@ body.admin-body {
 .image-card.touch-drag-over {
   border-color: var(--admin-accent);
   transform: scale(1.03);
-  box-shadow: 0 0 16px rgba(255,255,255,0.12);
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.12);
 }
 
 .touch-drag-clone {
   opacity: 0.92;
   border: 2px solid var(--admin-accent) !important;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
   transform: scale(1.05);
   border-radius: var(--radius);
   overflow: hidden;
@@ -398,15 +425,19 @@ body.admin-body {
   width: 12px;
   height: 2px;
   border-radius: 1px;
-  background: rgba(255,255,255,0.5);
+  background: rgba(255, 255, 255, 0.5);
 }
 
 .image-card:hover .drag-handle {
   opacity: 1;
 }
 
-.drag-handle:hover { cursor: grab; }
-.drag-handle:active { cursor: grabbing; }
+.drag-handle:hover {
+  cursor: grab;
+}
+.drag-handle:active {
+  cursor: grabbing;
+}
 
 .image-card-thumb {
   width: 100%;
@@ -447,7 +478,7 @@ body.admin-body {
 }
 
 .section-badge-on {
-  background: rgba(255,255,255,0.1);
+  background: rgba(255, 255, 255, 0.1);
   border-color: var(--admin-accent);
   color: var(--admin-text);
 }
@@ -458,7 +489,9 @@ body.admin-body {
   color: var(--admin-muted);
 }
 
-.section-badge:hover { border-color: #666; }
+.section-badge:hover {
+  border-color: #666;
+}
 
 .image-card-actions {
   display: flex;
@@ -480,7 +513,9 @@ body.admin-body {
   cursor: pointer;
 }
 
-.image-card-alt:hover { color: var(--admin-text); }
+.image-card-alt:hover {
+  color: var(--admin-text);
+}
 
 .presson-list {
   display: flex;
@@ -508,7 +543,7 @@ body.admin-body {
 .presson-card-item.drag-over {
   border-color: var(--admin-accent);
   transform: scale(1.02);
-  box-shadow: 0 0 12px rgba(255,255,255,0.08);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.08);
 }
 
 .presson-card-item.touch-dragging {
@@ -520,7 +555,7 @@ body.admin-body {
 .presson-card-item.touch-drag-over {
   border-color: var(--admin-accent);
   transform: scale(1.03);
-  box-shadow: 0 0 16px rgba(255,255,255,0.12);
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.12);
 }
 
 .presson-card-item:hover .drag-handle {
@@ -599,8 +634,12 @@ body.admin-body {
   transition: border-color 0.2s;
 }
 
-.image-picker-item:hover { border-color: #555; }
-.image-picker-item.selected { border-color: var(--admin-accent); }
+.image-picker-item:hover {
+  border-color: #555;
+}
+.image-picker-item.selected {
+  border-color: var(--admin-accent);
+}
 
 .toast-container {
   position: fixed;
@@ -618,16 +657,31 @@ body.admin-body {
   font-size: 0.85rem;
   animation: toastIn 0.3s ease;
   min-width: 280px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
 }
 
-.toast-success { background: var(--admin-success); color: #000; }
-.toast-error { background: var(--admin-danger); color: #fff; }
-.toast-info { background: var(--admin-info); color: #fff; }
+.toast-success {
+  background: var(--admin-success);
+  color: #000;
+}
+.toast-error {
+  background: var(--admin-danger);
+  color: #fff;
+}
+.toast-info {
+  background: var(--admin-info);
+  color: #fff;
+}
 
 @keyframes toastIn {
-  from { opacity: 0; transform: translateX(50px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(50px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .auth-card {
@@ -664,7 +718,9 @@ body.admin-body {
   gap: 8px;
 }
 
-.batch-actions.visible { display: flex; }
+.batch-actions.visible {
+  display: flex;
+}
 
 .batch-count {
   font-size: 0.8rem;
@@ -672,9 +728,13 @@ body.admin-body {
 }
 
 @media (max-width: 768px) {
-  html { -webkit-text-size-adjust: 100%; }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
 
-  .admin-shell { padding: 12px; }
+  .admin-shell {
+    padding: 12px;
+  }
 
   .admin-header {
     flex-direction: column;
@@ -684,7 +744,9 @@ body.admin-body {
     padding-bottom: 14px;
   }
 
-  .admin-header h1 { font-size: 1.25rem; }
+  .admin-header h1 {
+    font-size: 1.25rem;
+  }
 
   .admin-tabs {
     flex-direction: column;
@@ -702,9 +764,12 @@ body.admin-body {
     margin-bottom: 16px;
   }
 
-  .card-header { font-size: 1rem; }
+  .card-header {
+    font-size: 1rem;
+  }
 
-  .form-input, .form-textarea {
+  .form-input,
+  .form-textarea {
     padding: 12px 14px;
     font-size: 16px;
   }
@@ -725,9 +790,16 @@ body.admin-body {
     padding: 32px 16px;
   }
 
-  .upload-zone-icon { font-size: 2rem; }
-  .upload-zone-text { font-size: 0.9rem; }
-  .upload-zone-hint { font-size: 0.75rem; line-height: 1.4; }
+  .upload-zone-icon {
+    font-size: 2rem;
+  }
+  .upload-zone-text {
+    font-size: 0.9rem;
+  }
+  .upload-zone-hint {
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
 
   .section-checkboxes {
     flex-direction: column;
@@ -749,9 +821,13 @@ body.admin-body {
     gap: 10px;
   }
 
-  .image-card-body { padding: 8px 10px; }
+  .image-card-body {
+    padding: 8px 10px;
+  }
 
-  .image-card-name { font-size: 0.75rem; }
+  .image-card-name {
+    font-size: 0.75rem;
+  }
 
   .image-card-actions {
     gap: 3px;
@@ -842,11 +918,15 @@ body.admin-body {
     margin: 40px auto;
   }
 
-  .empty-state { padding: 32px 16px; }
+  .empty-state {
+    padding: 32px 16px;
+  }
 }
 
 @media (hover: none) and (pointer: coarse) {
-  .drag-handle { display: none; }
+  .drag-handle {
+    display: none;
+  }
 
   .image-card {
     cursor: default;
@@ -855,7 +935,9 @@ body.admin-body {
     -webkit-touch-callout: none;
   }
 
-  .image-card:active { cursor: default; }
+  .image-card:active {
+    cursor: default;
+  }
 
   .image-card.dragging {
     opacity: 1;
@@ -863,5 +945,9 @@ body.admin-body {
   }
 }
 
-.tab-content { display: none; }
-.tab-content.active { display: block; }
+.tab-content {
+  display: none;
+}
+.tab-content.active {
+  display: block;
+}

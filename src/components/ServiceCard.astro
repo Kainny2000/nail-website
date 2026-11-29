@@ -1,7 +1,7 @@
 ---
-import type {Service} from '../data/services';
+import type { Service } from "../data/services";
 
-export interface Props extends Service {}
+export type Props = Service;
 
 const { name, description, price, icon } = Astro.props;
 ---
@@ -10,8 +10,5 @@ const { name, description, price, icon } = Astro.props;
   <h1>{name}</h1>
   <p>{description}</p>
   <p>Precio desde: ${price}</p>
-  <img class=icon src={`${icon}`} alt={`${name} icon`} />
-
+  <img class="icon" src={`${icon}`} alt={`${name} icon`} />
 </div>
-  
-  

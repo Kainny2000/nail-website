@@ -1,6 +1,11 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { removeManifestItem, unlinkUpload, getManifestItem, updateManifestItem } from "../../../server/lib/storage";
+import {
+  removeManifestItem,
+  unlinkUpload,
+  getManifestItem,
+  updateManifestItem,
+} from "../../../server/lib/storage";
 import { audit } from "../../../server/lib/audit";
 
 const IdParam = z.object({ id: z.string().min(1).max(64) });
@@ -70,16 +75,19 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
   }
   const patchParsed = PatchBody.safeParse(body);
   if (!patchParsed.success) {
-    return new Response(JSON.stringify({ error: "Invalid body", details: patchParsed.error.issues }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({ error: "Invalid body", details: patchParsed.error.issues }),
+      {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      },
+    );
   }
   const patch: Record<string, unknown> = {};
   if (patchParsed.data.alt !== undefined) patch.alt = patchParsed.data.alt;
   if (patchParsed.data.sections !== undefined) {
     const valid = patchParsed.data.sections.filter((s) =>
-      ["slideshow", "gallery", "presson"].includes(s)
+      ["slideshow", "gallery", "presson"].includes(s),
     );
     patch.sections = valid;
   }
@@ -105,6 +113,6 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
   });
   return new Response(
     JSON.stringify({ ok: true, item: { ...updated, url: `/api/uploads/${updated.filename}` } }),
-    { status: 200, headers: { "Content-Type": "application/json" } }
+    { status: 200, headers: { "Content-Type": "application/json" } },
   );
 };

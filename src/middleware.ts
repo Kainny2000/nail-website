@@ -62,11 +62,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const isSameOrigin = origin === expectedOrigin;
 
     const contentType = request.headers.get("content-type");
-    const isFormLike = contentType && (
-      contentType.includes("application/x-www-form-urlencoded") ||
-      contentType.includes("multipart/form-data") ||
-      contentType.includes("text/plain")
-    );
+    const isFormLike =
+      contentType &&
+      (contentType.includes("application/x-www-form-urlencoded") ||
+        contentType.includes("multipart/form-data") ||
+        contentType.includes("text/plain"));
 
     if (!isSameOrigin && (isFormLike || !contentType)) {
       return new Response(`Cross-site ${method} form submissions are forbidden`, {
@@ -132,10 +132,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   try {
     getEnv(); // surfaces config errors loudly on first request
   } catch (err) {
-    return new Response(
-      "Server is not configured. See application logs.",
-      { status: 500 }
-    );
+    return new Response("Server is not configured. See application logs.", { status: 500 });
   }
 
   const response = await next();
@@ -156,7 +153,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
-    ].join("; ")
+    ].join("; "),
   );
 
   return response;

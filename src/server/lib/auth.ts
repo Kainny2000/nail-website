@@ -9,7 +9,10 @@ authenticator.options = { window: 1, step: 30 };
 
 const DUMMY_HASH = bcrypt.hashSync("dummy-for-constant-time", 12);
 
-export async function verifyCredentials(username: unknown, password: unknown): Promise<{ uid: string; login: string } | null> {
+export async function verifyCredentials(
+  username: unknown,
+  password: unknown,
+): Promise<{ uid: string; login: string } | null> {
   const env = getEnv();
   if (typeof username !== "string" || typeof password !== "string") {
     // Still spend time to avoid timing oracle.
@@ -46,11 +49,7 @@ export async function totpSecret(): Promise<string | null> {
 export async function totpEnroll(secret: string): Promise<void> {
   await fs.mkdir(PATHS.data, { recursive: true, mode: 0o700 });
   const file = PATHS.totp();
-  await fs.writeFile(
-    file,
-    JSON.stringify({ enrolled: true, secret }, null, 2),
-    { mode: 0o600 }
-  );
+  await fs.writeFile(file, JSON.stringify({ enrolled: true, secret }, null, 2), { mode: 0o600 });
   await fs.chmod(file, 0o600);
 }
 

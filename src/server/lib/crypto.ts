@@ -16,9 +16,5 @@ export function sha256(input: string): string {
 }
 
 export function hmacSign(payload: string, secret: string): string {
-  return crypto
-    .createHmac("sha256", secret)
-    .update(payload)
-    .digest("base64url");
+  return crypto.createHmac("sha256", secret).update(payload).digest("base64url");
 }
-

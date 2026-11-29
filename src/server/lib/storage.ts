@@ -107,7 +107,7 @@ export async function appendManifestItem(item: ManifestItem) {
 
 export async function updateManifestItem(
   id: string,
-  patch: Partial<Pick<ManifestItem, "alt" | "sections">>
+  patch: Partial<Pick<ManifestItem, "alt" | "sections">>,
 ) {
   const m = await getManifest();
   const idx = m.findIndex((x) => x.id === id);

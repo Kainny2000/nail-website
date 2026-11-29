@@ -24,17 +24,17 @@ export const GET: APIRoute = async ({ locals }) => {
   if (enrolled) {
     return new Response(
       JSON.stringify({ error: "TOTP is already enrolled. To re-enroll, reset first." }),
-      { status: 400, headers: { "Content-Type": "application/json" } }
+      { status: 400, headers: { "Content-Type": "application/json" } },
     );
   }
   const env = getEnv();
   const secret = newTotpSecret();
   const uri = otpauthUri(secret, env.ADMIN_USERNAME);
   const qrDataUrl = await QRCode.toDataURL(uri, { margin: 1, width: 256 });
-  return new Response(
-    JSON.stringify({ secret, uri, qr: qrDataUrl }),
-    { status: 200, headers: { "Content-Type": "application/json" } }
-  );
+  return new Response(JSON.stringify({ secret, uri, qr: qrDataUrl }), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
 };
 
 export const POST: APIRoute = async ({ request, locals }) => {
@@ -55,10 +55,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
   if (!verifyTotpCode(body.secret, body.code)) {
     await audit({ kind: "totp-enroll-fail", user: locals.session.login, ip: locals.ip });
-    return new Response(JSON.stringify({ error: "Code did not match. Verify your device time is synced and try again." }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({
+        error: "Code did not match. Verify your device time is synced and try again.",
+      }),
+      {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      },
+    );
   }
   await totpEnroll(body.secret);
   await audit({ kind: "totp-enroll-ok", user: locals.session.login, ip: locals.ip });

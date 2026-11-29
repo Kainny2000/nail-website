@@ -3,7 +3,11 @@
 
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
-export function check(key: string, limit: number, windowMs: number): { ok: boolean; retryAfter?: number; remaining?: number } {
+export function check(
+  key: string,
+  limit: number,
+  windowMs: number,
+): { ok: boolean; retryAfter?: number; remaining?: number } {
   const now = Date.now();
   const b = buckets.get(key) ?? { count: 0, resetAt: now + windowMs };
   if (now >= b.resetAt) {

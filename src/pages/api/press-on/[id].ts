@@ -1,6 +1,10 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { getPressOnCard, updatePressOnCard, deletePressOnCard } from "../../../server/lib/press-on-store";
+import {
+  getPressOnCard,
+  updatePressOnCard,
+  deletePressOnCard,
+} from "../../../server/lib/press-on-store";
 import { audit } from "../../../server/lib/audit";
 
 const IdParam = z.object({ id: z.string().min(1).max(64) });
@@ -39,10 +43,13 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
   }
   const patchParsed = PatchBody.safeParse(body);
   if (!patchParsed.success) {
-    return new Response(JSON.stringify({ error: "Invalid body", details: patchParsed.error.issues }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({ error: "Invalid body", details: patchParsed.error.issues }),
+      {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      },
+    );
   }
   const updated = await updatePressOnCard(parsed.data.id, patchParsed.data);
   if (!updated) {

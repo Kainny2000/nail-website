@@ -10,7 +10,11 @@
     "start": "node --env-file=.env ./dist/server/entry.mjs",
     "start:no-env": "node ./dist/server/entry.mjs",
     "astro": "astro",
-    "hash-password": "node ./scripts/hash-password.mjs"
+    "hash-password": "node ./scripts/hash-password.mjs",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@astrojs/node": "^10.1.4",
@@ -27,12 +31,20 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
+    "@eslint/js": "^10.0.1",
     "@types/bcryptjs": "^2.4.6",
     "@types/cookie": "^0.6.0",
     "@types/qrcode": "^1.5.5",
-    "typescript": "^5.9.3"
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-astro": "^3.2.3",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   }
 }

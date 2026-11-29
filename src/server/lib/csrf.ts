@@ -13,9 +13,8 @@ export function verifyCsrf(req: Request): boolean {
 }
 
 export function csrfMismatchResponse(): Response {
-  return new Response(
-    JSON.stringify({ error: "CSRF token missing or invalid" }),
-    { status: 403, headers: { "Content-Type": "application/json" } }
-  );
+  return new Response(JSON.stringify({ error: "CSRF token missing or invalid" }), {
+    status: 403,
+    headers: { "Content-Type": "application/json" },
+  });
 }
-

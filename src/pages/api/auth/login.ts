@@ -9,7 +9,7 @@ const Body = z.object({
   password: z.string().min(1).max(256),
 });
 
-export const POST: APIRoute = async ({ request, locals, site }) => {
+export const POST: APIRoute = async ({ request, locals }) => {
   let body;
   try {
     body = Body.parse(await request.json());

@@ -14,10 +14,10 @@ const CreateBody = z.object({
 export const GET: APIRoute = async () => {
   const cards = await getPressOnCards();
   const sorted = [...cards].sort((a, b) => a.order - b.order);
-  return new Response(
-    JSON.stringify({ items: sorted }),
-    { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }
-  );
+  return new Response(JSON.stringify({ items: sorted }), {
+    status: 200,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
 };
 
 export const POST: APIRoute = async ({ request, locals }) => {

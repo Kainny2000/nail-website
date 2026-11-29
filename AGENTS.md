@@ -14,9 +14,11 @@ protected admin area for managing images and press-on cards.
 - TypeScript with Astro's strict config
 - Plain CSS with CSS custom properties
 - Vanilla JavaScript (no UI framework)
-- Node.js 22 in production (package requires Node >= 20)
+- Node.js 22 in production (package requires Node >= 20.19)
 - `sharp` and `heic-decode` for image processing
 - `bcryptjs`, `otplib`, `qrcode`, `cookie`, `zod`, and `dotenv` for auth and server utilities
+- Prettier with `prettier-plugin-astro` for formatting
+- ESLint with Astro and TypeScript support for linting
 
 ## Current structure
 
@@ -29,6 +31,7 @@ protected admin area for managing images and press-on cards.
 - `public/` contains static assets, including the admin client script.
 - `deploy/` contains Caddy, server setup, runner, and backup scripts.
 - `.github/workflows/deploy.yml` contains the production deploy workflow.
+- `eslint.config.js`, `.prettierrc.json`, and `.prettierignore` contain tooling configuration.
 - `docs/` contains project architecture documentation.
 
 ## Development
@@ -57,7 +60,23 @@ Check types with:
 
 `npx astro check`
 
-There is currently no lint or test script in `package.json`.
+Lint with:
+
+`npm run lint`
+
+Fix lint issues automatically with:
+
+`npm run lint:fix`
+
+Format with Prettier:
+
+`npm run format`
+
+Verify formatting without changing files:
+
+`npm run format:check`
+
+There is currently no test script in `package.json`.
 
 Local development requires a `.env` file with `SESSION_SECRET`,
 `ADMIN_USERNAME`, and `ADMIN_PASSWORD_HASH`. Development storage paths may be

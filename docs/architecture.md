@@ -6,37 +6,37 @@ area for managing uploads and press-on cards.
 
 ## Pages
 
-| Route | Purpose |
-| --- | --- |
-| `/` | Home page with a manifest-driven slideshow, navigation buttons, and short bio. |
-| `/gallery` | Responsive image gallery built from the `gallery` section of the image manifest. |
-| `/services` | Service and price estimator. Totals are calculated client-side and used to build a WhatsApp booking message. |
-| `/press-on` | Press-on nail cards loaded from the runtime press-on store. |
-| `/admin` | Password + TOTP login, image upload, image manager, drag-to-reorder, section assignment, and press-on CRUD. |
-| `/api/auth/*` | Login, TOTP verification, TOTP setup, and logout endpoints. |
-| `/api/images/*` | Image listing, upload, metadata updates, deletion, and ordering. |
-| `/api/uploads/[file]` | Streams processed images from the upload directory with immutable caching. |
-| `/api/press-on/*` | Press-on card listing, creation, update, deletion, and ordering. |
-| `/api/healthz` | Plain-text health check used by the deploy workflow. |
+| Route                 | Purpose                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `/`                   | Home page with a manifest-driven slideshow, navigation buttons, and short bio.                               |
+| `/gallery`            | Responsive image gallery built from the `gallery` section of the image manifest.                             |
+| `/services`           | Service and price estimator. Totals are calculated client-side and used to build a WhatsApp booking message. |
+| `/press-on`           | Press-on nail cards loaded from the runtime press-on store.                                                  |
+| `/admin`              | Password + TOTP login, image upload, image manager, drag-to-reorder, section assignment, and press-on CRUD.  |
+| `/api/auth/*`         | Login, TOTP verification, TOTP setup, and logout endpoints.                                                  |
+| `/api/images/*`       | Image listing, upload, metadata updates, deletion, and ordering.                                             |
+| `/api/uploads/[file]` | Streams processed images from the upload directory with immutable caching.                                   |
+| `/api/press-on/*`     | Press-on card listing, creation, update, deletion, and ordering.                                             |
+| `/api/healthz`        | Plain-text health check used by the deploy workflow.                                                         |
 
 Pages are server-rendered. Public image pages read the manifest and verify that
 files exist before rendering.
 
 ## Components
 
-| Component | Responsibility |
-| --- | --- |
-| `src/layouts/Layout.astro` | Shared HTML shell, Google Fonts, header, footer, and page slot. |
-| `Header.astro` | Fixed navigation bar with logo and links to gallery, services, and press-on pages. |
-| `Footer.astro` | Location, service disclaimers, and copyright. |
-| `HomeSlideshow.astro` | Reads `slideshow` images, renders slides, and rotates them every 5 seconds. |
-| `PicturesGrid.astro` | Reads `gallery` images and renders the gallery grid or an empty state. |
-| `PictureCard.astro` | Individual gallery image with a toggle-to-expand interaction. |
-| `PressOnGrid.astro` | Loads active press-on cards, resolves their image references, and renders a grid. |
-| `PressOnCard.astro` | Individual press-on card with optional description and price. |
-| `PriceEstimator.astro` | Renders services by category, tracks selections, calculates totals, and opens WhatsApp. |
-| `ServiceCard.astro` | Service display card. Currently unused. |
-| `OnTheWorks.astro` | Placeholder "under construction" component. Currently unused. |
+| Component                  | Responsibility                                                                          |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| `src/layouts/Layout.astro` | Shared HTML shell, Google Fonts, header, footer, and page slot.                         |
+| `Header.astro`             | Fixed navigation bar with logo and links to gallery, services, and press-on pages.      |
+| `Footer.astro`             | Location, service disclaimers, and copyright.                                           |
+| `HomeSlideshow.astro`      | Reads `slideshow` images, renders slides, and rotates them every 5 seconds.             |
+| `PicturesGrid.astro`       | Reads `gallery` images and renders the gallery grid or an empty state.                  |
+| `PictureCard.astro`        | Individual gallery image with a toggle-to-expand interaction.                           |
+| `PressOnGrid.astro`        | Loads active press-on cards, resolves their image references, and renders a grid.       |
+| `PressOnCard.astro`        | Individual press-on card with optional description and price.                           |
+| `PriceEstimator.astro`     | Renders services by category, tracks selections, calculates totals, and opens WhatsApp. |
+| `ServiceCard.astro`        | Service display card. Currently unused.                                                 |
+| `OnTheWorks.astro`         | Placeholder "under construction" component. Currently unused.                           |
 
 ## Data
 
@@ -124,6 +124,17 @@ There is no calendar or appointment backend. The price estimator builds a
 plain-text summary of selected services and opens a prefilled WhatsApp chat
 using `https://wa.me/...`. Booking happens entirely in WhatsApp.
 
+## Tooling
+
+- **Prettier** formats Astro, TypeScript, JavaScript, CSS, JSON, Markdown, and
+  YAML. `prettier-plugin-astro` is configured in `.prettierrc.json`, and
+  generated/runtime paths are excluded in `.prettierignore`.
+- **ESLint** uses flat config in `eslint.config.js` with `@eslint/js`,
+  `typescript-eslint`, `eslint-plugin-astro`, and `eslint-config-prettier`.
+- Commands: `npm run lint`, `npm run lint:fix`, `npm run format`, and
+  `npm run format:check`.
+- There is still no automated test script.
+
 ## Deployment
 
 The site is self-hosted on a home PC with a dynamic public IP.
@@ -164,7 +175,8 @@ Known documentation drift:
 - Remove unused files and dependencies, including `src/archived/`,
   `src/data/press-on.ts`, `src/data/favorite-slideshow.json`, unused components,
   and stray files such as `cloudflared-linux-amd64.deb`.
-- Add a `typecheck` script and run it in CI. Consider adding linting and tests.
+- Add a `typecheck` script and run typecheck, lint, and formatting checks in CI.
+- Add automated tests for admin workflows and API routes.
 - Add real per-page SEO metadata, Open Graph tags, canonical URLs, a sitemap,
   robots.txt, and local-business structured data. `Layout.astro` currently
   ignores page title props.
