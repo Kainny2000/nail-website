@@ -82,6 +82,13 @@ Local development requires a `.env` file with `SESSION_SECRET`,
 `ADMIN_USERNAME`, and `ADMIN_PASSWORD_HASH`. Development storage paths may be
 set with `DATA_DIR`, `UPLOAD_DIR`, and `LOG_DIR`.
 
+Production may set `MIRROR_UPLOAD_DIR` and `MIRROR_DATA_DIR` to copy content
+one-way into a development instance. Leave these unset in development so dev
+writes never touch production. Changes mirror immediately; run
+`npm run mirror:dev` for the incremental reconcile, and schedule it on
+production daily at 03:00 server-local (`0 3 * * *`) with `-- --delete` as a
+drift safety net (`-- --dry-run` to preview).
+
 ## Important rules
 
 - Do not rewrite existing working components unnecessarily.

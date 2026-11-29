@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import fsSync from "node:fs";
 import path from "node:path";
 import { PATHS } from "./paths";
+import { mirrorDeleteUpload, mirrorManifest, mirrorUpload } from "./mirror";
 
 export type ManifestItem = {
   id: string;
@@ -96,6 +97,7 @@ async function writeManifest(next: Manifest) {
   await fs.chmod(file, 0o600);
   cache = next;
   cacheMtime = Date.now();
+  await mirrorManifest(next);
 }
 
 export async function appendManifestItem(item: ManifestItem) {
@@ -148,6 +150,14 @@ export function uploadPath(filename: string): string {
   return path.join(PATHS.uploads, filename);
 }
 
+export async function saveUpload(filename: string, buffer: Buffer) {
+  await fs.mkdir(PATHS.uploads, { recursive: true, mode: 0o700 });
+  const target = uploadPath(filename);
+  await fs.writeFile(target, buffer, { mode: 0o644 });
+  await fs.chmod(target, 0o644);
+  await mirrorUpload(filename, buffer);
+}
+
 export async function unlinkUpload(filename: string) {
   const p = uploadPath(filename);
   try {
@@ -155,6 +165,7 @@ export async function unlinkUpload(filename: string) {
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
   }
+  await mirrorDeleteUpload(filename);
 }
 
 export function uploadsDirExists(): boolean {

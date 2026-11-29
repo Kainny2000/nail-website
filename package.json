@@ -11,6 +11,8 @@
     "start:no-env": "node ./dist/server/entry.mjs",
     "astro": "astro",
     "hash-password": "node ./scripts/hash-password.mjs",
+    "mirror:dev": "node --env-file=.env ./scripts/mirror-to-dev.mjs",
+    "mirror:dev:dry": "node --env-file=.env ./scripts/mirror-to-dev.mjs --dry-run",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

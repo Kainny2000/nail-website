@@ -1,11 +1,9 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { getManifest, appendManifestItem, uploadPath } from "../../../server/lib/storage";
+import { getManifest, appendManifestItem, saveUpload } from "../../../server/lib/storage";
 import { validateAndProcess, ImageValidationError } from "../../../server/lib/image";
-import { PATHS } from "../../../server/lib/paths";
 import { audit } from "../../../server/lib/audit";
 import { randomToken } from "../../../server/lib/crypto";
-import fs from "node:fs/promises";
 
 const SECTIONS_KEY = "slideshow,gallery,presson";
 
@@ -34,10 +32,7 @@ export const GET: APIRoute = async () => {
 async function processFile(file: File, alt: string, sections: string[]) {
   const buf = Buffer.from(await file.arrayBuffer());
   const processed = await validateAndProcess(buf);
-  await fs.mkdir(PATHS.uploads, { recursive: true, mode: 0o700 });
-  const target = uploadPath(processed.filename);
-  await fs.writeFile(target, processed.buffer, { mode: 0o644 });
-  await fs.chmod(target, 0o644);
+  await saveUpload(processed.filename, processed.buffer);
   const item = {
     id: randomToken(12),
     filename: processed.filename,

@@ -47,6 +47,27 @@ Runtime content is stored on the server, outside Git, under paths configured in
 - `DATA_DIR` (default `~/nail-data/`) stores `manifest.json`, `press-on.json`, and `totp.json`.
 - `LOG_DIR` (default `~/log/`) stores `audit.log`.
 
+Production can optionally mirror runtime content into a separate development
+instance by setting `MIRROR_UPLOAD_DIR` and `MIRROR_DATA_DIR`. Mirroring is
+one-way (production is the source of truth): uploads, deletes, manifest edits,
+reorders, and press-on changes are copied after the primary write, and files or
+manifests that already match are skipped. Mirror paths that overlap primary
+storage are rejected, and `totp.json`, sessions, and audit logs are never
+mirrored. `npm run mirror:dev` performs an incremental reconcile; add
+`-- --delete` to remove mirror-only uploads or `-- --dry-run` to preview.
+
+Event hooks mirror content immediately on every production change. A daily
+reconcile acts only as a safety net for drift (manual file changes, missed
+writes, crashes), so a mismatch can persist for up to 24 hours. Schedule it at
+03:00 server-local time (`America/Denver`) on the production machine:
+
+```cron
+0 3 * * * cd "/home/kainny/Desktop/Nail Server" && /usr/bin/node --env-file=.env scripts/mirror-to-dev.mjs --delete >> /home/kainny/nail-dev-log/mirror.log 2>&1
+```
+
+Run `npm run mirror:dev:dry -- --delete` manually before installing the cron to
+verify the paths and scope.
+
 The image manifest contains an ID, filename, alt text, added timestamp, and
 section list. Valid sections are `slideshow`, `gallery`, and `presson`. The
 manifest also determines gallery and slideshow ordering where applicable.

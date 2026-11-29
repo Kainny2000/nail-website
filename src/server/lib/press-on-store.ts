@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { PATHS } from "./paths";
+import { mirrorPressOn } from "./mirror";
 
 export type PressOnCard = {
   id: string;
@@ -50,6 +51,7 @@ async function write(data: PressOnManifest): Promise<void> {
   await fs.chmod(fp, 0o600);
   cache = data;
   cacheMtime = Date.now();
+  await mirrorPressOn(data);
 }
 
 export async function getPressOnCards(): Promise<PressOnManifest> {
