@@ -158,40 +158,70 @@ using `https://wa.me/...`. Booking happens entirely in WhatsApp.
 
 ## Deployment
 
-The site is self-hosted on a home PC with a dynamic public IP.
+The site is self-hosted on a home PC (`kainny-HP-Pavilion-Desktop-TP01-2xxx`)
+under Linux user `kainny`. The checkout used in production is
+`/home/kainny/Desktop/Nail Server`.
 
-1. Caddy listens on ports 80 and 443 and obtains TLS certificates through
-   Let's Encrypt using the Porkbun DNS-01 challenge.
-2. Caddy reverse-proxies to the Astro Node server on `127.0.0.1:4321`.
-3. PM2 runs `dist/server/entry.mjs`.
-4. A self-hosted GitHub Actions runner deploys pushes to `main` by running
-   `npm ci`, `npm run build`, reloading PM2, and checking `/api/healthz`.
-5. A cron job backs up uploads and the manifest to a private GitHub repository
-   every 4 hours.
-6. `coconailsut.com` is canonical. `www.coconailsut.com` and
-   `bareformbysh.com` redirect to it.
+1. Cloudflare Tunnel (`cloudflared.service`, config `/etc/cloudflared/config.yml`)
+   publishes `coconailsut.com`, `www.coconailsut.com`, and `bareformbysh.com` to
+   `http://localhost:4321`. DNS and TLS are handled by Cloudflare, so no inbound
+   ports or DDNS updater are required.
+2. PM2 process `nail` runs `npm start`, which executes
+   `node --env-file=.env ./dist/server/entry.mjs` on `127.0.0.1:4321`.
+3. PM2 is supervised by the user systemd unit `pm2-kainny.service` (linger
+   enabled).
+4. `src/middleware.ts` redirects `www.coconailsut.com` and `bareformbysh.com`
+   to `https://coconailsut.com`.
+5. The development instance is PM2 process `nail-dev`, running from
+   `/home/kainny/Desktop/Development Nail Server` with `DATA_DIR`, `UPLOAD_DIR`,
+   and `LOG_DIR` pointed at the `~/nail-dev-*` directories.
+6. Runtime content is mirrored one-way from production to development. Event
+   hooks copy changes immediately; a daily 03:00 cron (`npm run mirror:dev`) is
+   the drift safety net.
+7. `deploy/backup-to-github.sh` snapshots uploads and the manifest into
+   `Kainny2000/nail-website-backups`, but its 4-hour cron is **not currently
+   installed**.
 
-Operational files are in `deploy/`:
+Caddy is installed on the host but inactive. `deploy/Caddyfile`,
+`deploy/caddy.env.example`, `deploy/install-caddy.sh`, and
+`deploy/setup-server.sh` are legacy from the Caddy/Porkbun setup and are not
+part of the current serving path.
 
-- `Caddyfile` — TLS, reverse proxy, security headers, and redirects.
-- `caddy.env.example` — Porkbun API credentials template.
-- `setup-server.sh` — Linux user, Node, PM2, UFW, SSH, and fail2ban setup.
-- `install-caddy.sh` — builds Caddy with the Porkbun DNS module.
-- `install-runner.sh` — installs the GitHub Actions runner.
+`npm run deploy:status` (backed by `deploy/status.sh`) reports host, public
+health, DNS, PM2 processes, tunnel ingress, recent GitHub Actions runs, runner
+count, and backup/mirror logs.
+
+Operational files in `deploy/`:
+
+- `status.sh` — read-only deployment status report.
 - `backup-to-github.sh` — snapshots runtime content to the backup repository.
+- `install-runner.sh` — installs the GitHub Actions runner (not currently
+  registered on the host).
+- `setup-server.sh`, `install-caddy.sh`, `Caddyfile`, `caddy.env.example` —
+  legacy Caddy/Porkbun setup.
 
-Known documentation drift:
+The GitHub Actions workflow (`.github/workflows/deploy.yml`) targets the labels
+`self-hosted, linux, x64, home`. As of this writing no runner is registered, so
+push-triggered deploy runs stay queued and deploys are done manually:
 
-- The README says Astro 5, but the project uses Astro 6.
-- The README references `deploy/install-crons.sh` and
-  `deploy/update-ddns.sh`, which are not present in the repository.
-- The repository does not include a `.env.example` even though the README
-  instructs users to copy one.
+```bash
+git pull && npm ci && npm run build && pm2 restart nail
+```
+
+Known documentation drift and gaps:
+
+- The README references `.env.example`, which is not present in the repository.
+- The backup cron is not installed, so offsite backups are not running yet.
+- The CI runner is not registered, so automated deploys are not working.
 
 ## Future improvements
 
-- Reconcile the README with the actual Astro version and deployment scripts.
-- Restore or remove the missing DDNS and cron installer scripts.
+- Register the self-hosted GitHub Actions runner so push-triggered deploys work,
+  or replace the workflow with a local systemd timer.
+- Install and verify the 4-hour backup cron for `deploy/backup-to-github.sh`.
+- Decide whether to delete the legacy Caddy/Porkbun files (`deploy/Caddyfile`,
+  `deploy/caddy.env.example`, `deploy/install-caddy.sh`, and the Caddy parts of
+  `deploy/setup-server.sh`) or move them to a clearly marked archive.
 - Add `.env.example` with safe placeholder values.
 - Remove unused files and dependencies, including `src/archived/`,
   `src/data/press-on.ts`, `src/data/favorite-slideshow.json`, unused components,

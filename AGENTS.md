@@ -29,7 +29,7 @@ protected admin area for managing images and press-on cards.
 - `src/server/lib/` contains server-side auth, storage, session, CSRF, image, audit, rate-limit, and path logic.
 - `src/styles/` contains global, page, component, and admin CSS.
 - `public/` contains static assets, including the admin client script.
-- `deploy/` contains Caddy, server setup, runner, and backup scripts.
+- `deploy/` contains status, backup, runner, and legacy Caddy/server setup scripts.
 - `.github/workflows/deploy.yml` contains the production deploy workflow.
 - `eslint.config.js`, `.prettierrc.json`, and `.prettierignore` contain tooling configuration.
 - `docs/` contains project architecture documentation.
@@ -76,6 +76,10 @@ Verify formatting without changing files:
 
 `npm run format:check`
 
+Report the deployment state with:
+
+`npm run deploy:status`
+
 There is currently no test script in `package.json`.
 
 Local development requires a `.env` file with `SESSION_SECRET`,
@@ -107,15 +111,19 @@ drift safety net (`-- --dry-run` to preview).
 
 ## Deployment
 
-The site is self-hosted on a home PC with a dynamic public IP.
+The site is self-hosted on a home PC under Linux user `kainny`, with the
+production checkout at `/home/kainny/Desktop/Nail Server`.
 
-- **Caddy** terminates TLS with Let's Encrypt via Porkbun DNS-01 and reverse-proxies to the Node app on `127.0.0.1:4321`.
-- **PM2** runs `dist/server/entry.mjs`.
-- **GitHub Actions** uses a self-hosted runner on the home PC. Pushes to `main` install, build, reload PM2, and run a health check.
-- Uploaded content and manifests are backed up to a private GitHub repository every 4 hours.
-- The canonical domain is `coconailsut.com`; `bareformbysh.com` redirects to it.
+- **Cloudflare Tunnel** (`cloudflared.service`, config `/etc/cloudflared/config.yml`) publishes `coconailsut.com`, `www.coconailsut.com`, and `bareformbysh.com` to `http://localhost:4321`. DNS and TLS are handled by Cloudflare; no inbound 80/443 ports or DDNS updater are needed.
+- **PM2** process `nail` runs `npm start` (`node --env-file=.env ./dist/server/entry.mjs`) on `127.0.0.1:4321`, supervised by the user systemd unit `pm2-kainny.service`.
+- **Development instance** is PM2 process `nail-dev` at `/home/kainny/Desktop/Development Nail Server`; production content mirrors into the `~/nail-dev-*` directories.
+- **GitHub Actions** (`.github/workflows/deploy.yml`) targets `self-hosted, linux, x64, home`. No runner is currently registered, so push-triggered runs stay queued; deploy manually with `git pull && npm ci && npm run build && pm2 restart nail`.
+- Uploaded content and manifests are supposed to be backed up to `Kainny2000/nail-website-backups` every 4 hours, but that cron is not installed yet.
+- The canonical domain is `coconailsut.com`. `src/middleware.ts` redirects `www.coconailsut.com` and `bareformbysh.com` to it.
+- Caddy is installed but inactive; `deploy/Caddyfile`, `deploy/caddy.env.example`, `deploy/install-caddy.sh`, and `deploy/setup-server.sh` are legacy Caddy/Porkbun-era files and are not in the serving path.
+- `npm run deploy:status` (backed by `deploy/status.sh`) reports host, public health, DNS, PM2, tunnel ingress, recent deploy runs, runner count, and backup/mirror logs.
 
 Notes:
 
 - The current working branch is `development-branch`, but the deploy workflow only triggers on `main`.
-- README references to `deploy/install-crons.sh` and `deploy/update-ddns.sh` are currently stale because those files are not present in the repository. Verify the DDNS setup before relying on it.
+- The README references `.env.example`, which is not present in the repository.
