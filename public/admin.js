@@ -193,6 +193,8 @@ if (btnUpload)
 var allImages = [];
 var dragOrderChanged = false;
 var desktopDragging = false;
+var imageDragIdx = -1;
+var imageSavingOrder = false;
 var imageGrid = document.getElementById("image-grid");
 var batchActions = document.getElementById("batch-actions");
 var batchCount = document.getElementById("batch-count");
@@ -217,29 +219,79 @@ function updateBatchUI() {
 
 function updateSaveOrderButton() {
   var btn = document.getElementById("btn-save-order");
-  if (btn) btn.disabled = !dragOrderChanged;
+  if (btn) btn.disabled = !dragOrderChanged || imageSavingOrder;
+}
+
+async function saveImageOrder() {
+  if (!dragOrderChanged || imageSavingOrder) return;
+  imageSavingOrder = true;
+  updateSaveOrderButton();
+  var ids = allImages.map(function (i) {
+    return i.id;
+  });
+  try {
+    var res = await fetch("/api/images/order", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF },
+      body: JSON.stringify({ order: ids }),
+    });
+    if (!res.ok) {
+      var errBody = {};
+      try {
+        errBody = await res.json();
+      } catch (ignored) {}
+      throw new Error(errBody.error || "Failed");
+    }
+    var data = await res.json();
+    if (data.items && data.items.length) {
+      var orderById = {};
+      data.items.forEach(function (it, idx) {
+        orderById[it.id] = idx;
+      });
+      allImages.forEach(function (img) {
+        if (orderById[img.id] != null) img.orderRank = orderById[img.id];
+      });
+      allImages.sort(function (a, b) {
+        var ra = a.orderRank == null ? Number.MAX_SAFE_INTEGER : a.orderRank;
+        var rb = b.orderRank == null ? Number.MAX_SAFE_INTEGER : b.orderRank;
+        return ra - rb;
+      });
+    }
+    dragOrderChanged = false;
+    toast("Order saved", "success");
+    await refreshImageOrderFromServer();
+  } catch (err) {
+    toast("Failed to save order", "error");
+  } finally {
+    imageSavingOrder = false;
+    updateSaveOrderButton();
+    if (!dragOrderChanged) renderImageGrid();
+  }
+}
+
+async function refreshImageOrderFromServer() {
+  try {
+    var res = await fetch("/api/images");
+    if (!res.ok) return;
+    var data = await res.json();
+    var byId = {};
+    allImages.forEach(function (img) {
+      byId[img.id] = img;
+    });
+    allImages = (data.items || []).map(function (item) {
+      item.selected = byId[item.id] ? byId[item.id].selected : false;
+      return item;
+    });
+    renderImageGrid();
+  } catch (err) {
+    /* keep the local order if the refresh fails */
+  }
 }
 
 var btnSaveOrder = document.getElementById("btn-save-order");
 if (btnSaveOrder)
-  btnSaveOrder.addEventListener("click", async function () {
-    if (!dragOrderChanged) return;
-    var ids = allImages.map(function (i) {
-      return i.id;
-    });
-    try {
-      var res = await fetch("/api/images/order", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF },
-        body: JSON.stringify({ order: ids }),
-      });
-      if (!res.ok) throw new Error("Failed");
-      dragOrderChanged = false;
-      updateSaveOrderButton();
-      toast("Order saved", "success");
-    } catch (err) {
-      toast("Failed to save order", "error");
-    }
+  btnSaveOrder.addEventListener("click", function () {
+    saveImageOrder();
   });
 
 async function loadImageGrid() {
@@ -291,15 +343,13 @@ function renderImageGrid() {
       (img.selected ? "selected" : "") +
       '" data-idx="' +
       idx +
-      '" draggable="' +
-      !isTouchDevice +
-      '">' +
+      '" draggable="true">' +
       '<span class="drag-handle" data-drag-handle="true"></span>' +
       '<img class="image-card-thumb" src="' +
       img.url +
       '" alt="' +
       img.alt +
-      '" loading="lazy" />' +
+      '" loading="lazy" draggable="false" />' +
       '<div class="image-card-body">' +
       '<div class="image-card-name" title="' +
       img.filename +
@@ -323,8 +373,6 @@ function renderImageGrid() {
   }
   imageGrid.innerHTML = html;
 
-  var draggedIdx = -1;
-
   imageGrid.querySelectorAll(".image-card").forEach(function (card) {
     card.addEventListener("click", function (e) {
       if (e.target.closest(".section-badge, .btn, .image-card-alt, .drag-handle")) return;
@@ -337,11 +385,11 @@ function renderImageGrid() {
         e.preventDefault();
         return;
       }
-      draggedIdx = parseInt(card.dataset.idx);
+      imageDragIdx = parseInt(card.dataset.idx);
       desktopDragging = true;
       card.classList.add("dragging");
       e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", String(draggedIdx));
+      e.dataTransfer.setData("text/plain", String(imageDragIdx));
     });
 
     card.addEventListener("dragend", function () {
@@ -349,35 +397,9 @@ function renderImageGrid() {
       imageGrid.querySelectorAll(".image-card").forEach(function (c) {
         c.classList.remove("drag-over");
       });
-      draggedIdx = -1;
+      imageDragIdx = -1;
       desktopDragging = false;
       stopAutoScroll();
-    });
-
-    card.addEventListener("dragover", function (e) {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "move";
-      var targetIdx = parseInt(card.dataset.idx);
-      if (targetIdx !== draggedIdx) card.classList.add("drag-over");
-    });
-
-    card.addEventListener("dragleave", function () {
-      card.classList.remove("drag-over");
-    });
-
-    card.addEventListener("drop", function (e) {
-      e.preventDefault();
-      card.classList.remove("drag-over");
-      stopAutoScroll();
-      desktopDragging = false;
-      var targetIdx = parseInt(card.dataset.idx);
-      if (targetIdx === draggedIdx || draggedIdx === -1) return;
-      var dragged = allImages[draggedIdx];
-      allImages.splice(draggedIdx, 1);
-      allImages.splice(targetIdx, 0, dragged);
-      dragOrderChanged = true;
-      updateSaveOrderButton();
-      renderImageGrid();
     });
   });
 
@@ -461,6 +483,63 @@ function renderImageGrid() {
   updateSaveOrderButton();
 }
 
+function reorderImageCardsTo(targetIdx, after) {
+  if (imageDragIdx < 0 || targetIdx < 0 || targetIdx === imageDragIdx) return;
+  var dragged = allImages[imageDragIdx];
+  if (!dragged) return;
+  var insertIdx = after ? targetIdx + 1 : targetIdx;
+  allImages.splice(imageDragIdx, 1);
+  if (imageDragIdx < insertIdx) insertIdx--;
+  if (insertIdx < 0) insertIdx = 0;
+  if (insertIdx > allImages.length) insertIdx = allImages.length;
+  allImages.splice(insertIdx, 0, dragged);
+  imageDragIdx = -1;
+  dragOrderChanged = true;
+  updateSaveOrderButton();
+  renderImageGrid();
+  saveImageOrder();
+}
+
+function initImageDesktopDrag() {
+  if (!imageGrid) return;
+
+  imageGrid.addEventListener("dragover", function (e) {
+    if (imageDragIdx < 0) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    var target = e.target.closest ? e.target.closest(".image-card") : null;
+    imageGrid.querySelectorAll(".image-card").forEach(function (c) {
+      c.classList.remove("drag-over");
+    });
+    if (target && parseInt(target.dataset.idx, 10) !== imageDragIdx) {
+      target.classList.add("drag-over");
+    }
+  });
+
+  imageGrid.addEventListener("dragleave", function (e) {
+    if (imageDragIdx < 0) return;
+    var target = e.target.closest ? e.target.closest(".image-card") : null;
+    if (target) target.classList.remove("drag-over");
+  });
+
+  imageGrid.addEventListener("drop", function (e) {
+    if (imageDragIdx < 0) return;
+    e.preventDefault();
+    stopAutoScroll();
+    desktopDragging = false;
+    imageGrid.querySelectorAll(".image-card").forEach(function (c) {
+      c.classList.remove("drag-over");
+    });
+    var target = e.target.closest ? e.target.closest(".image-card") : null;
+    if (!target) return;
+    var targetIdx = parseInt(target.dataset.idx, 10);
+    var rect = target.getBoundingClientRect();
+    reorderImageCardsTo(targetIdx, e.clientY > rect.top + rect.height / 2);
+  });
+}
+
+initImageDesktopDrag();
+
 function handleAutoScroll(clientY) {
   var vh = window.innerHeight;
   var speed;
@@ -521,7 +600,7 @@ function initTouchImageDrag() {
         cloneEl.style.transition = "none";
         document.body.appendChild(cloneEl);
         touchDrag.clone = cloneEl;
-      }, 400);
+      }, 200);
     },
     { passive: true },
   );
@@ -576,11 +655,9 @@ function initTouchImageDrag() {
     var targetIdx = targetCard ? parseInt(targetCard.dataset.idx) : -1;
 
     if (targetIdx >= 0 && targetIdx !== touchDrag.idx) {
-      var item = allImages.splice(touchDrag.idx, 1)[0];
-      allImages.splice(targetIdx, 0, item);
-      dragOrderChanged = true;
-      updateSaveOrderButton();
-      renderImageGrid();
+      var rect = targetCard.getBoundingClientRect();
+      imageDragIdx = touchDrag.idx;
+      reorderImageCardsTo(targetIdx, t.clientY > rect.top + rect.height / 2);
     }
 
     touchDrag.idx = -1;

@@ -70,8 +70,10 @@ Run `npm run mirror:dev:dry -- --delete` manually before installing the cron to
 verify the paths and scope.
 
 The image manifest contains an ID, filename, alt text, added timestamp, and
-section list. Valid sections are `slideshow`, `gallery`, and `presson`. The
-manifest also determines gallery and slideshow ordering where applicable.
+section list. Valid sections are `slideshow`, `gallery`, and `presson`. Manifest
+order drives the public gallery and home slideshow order, so reordering in the
+Image Manager (persisted via `PUT /api/images/order`) reorders both. Press-on
+cards keep their own order, persisted via `PUT /api/press-on/order`.
 
 Press-on cards are stored separately in `press-on.json` with name,
 description, price, image ID, active flag, order, and timestamps. Card images
@@ -139,7 +141,7 @@ Other safeguards:
 
 - Uploading one or more images with section and alt-text assignment.
 - Browsing images, changing sections, deleting images, and editing alt text.
-- Drag-to-reorder images, with touch support.
+- Drag-to-reorder images; order auto-saves on drop (mouse and touch).
 - Creating, editing, activating, and deleting press-on cards; drag-to-reorder
   auto-saves on drop (mouse and touch).
 - Selecting an existing image for a press-on card.
