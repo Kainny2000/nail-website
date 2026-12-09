@@ -140,7 +140,8 @@ Other safeguards:
 - Uploading one or more images with section and alt-text assignment.
 - Browsing images, changing sections, deleting images, and editing alt text.
 - Drag-to-reorder images, with touch support.
-- Creating, editing, activating, ordering, and deleting press-on cards.
+- Creating, editing, activating, and deleting press-on cards; drag-to-reorder
+  auto-saves on drop (mouse and touch).
 - Selecting an existing image for a press-on card.
 - Editing service card title, body, price, icon, category, and add-on flag, with
   reset-to-default for each card.

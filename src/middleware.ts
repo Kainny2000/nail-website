@@ -26,6 +26,8 @@ function isMutatingApi(pathname: string, method: string): boolean {
   if (pathname.startsWith("/api/images/")) return true;
   if (pathname === "/api/services") return MUTATING_METHODS.has(method);
   if (pathname.startsWith("/api/services/")) return true;
+  if (pathname === "/api/press-on") return MUTATING_METHODS.has(method);
+  if (pathname.startsWith("/api/press-on/")) return true;
   return false;
 }
 

@@ -690,32 +690,62 @@ if (btnBatchSections)
 var pressOnCards = [];
 var pressOnImages = [];
 var poDragOrderChanged = false;
+var poDragIdx = -1;
+var poSavingOrder = false;
 
 function updatePoSaveOrderButton() {
   var btn = document.getElementById("btn-po-save-order");
-  if (btn) btn.disabled = !poDragOrderChanged;
+  if (btn) btn.disabled = !poDragOrderChanged || poSavingOrder;
+}
+
+async function savePressOnOrder() {
+  if (!poDragOrderChanged || poSavingOrder) return;
+  poSavingOrder = true;
+  updatePoSaveOrderButton();
+  var ids = pressOnCards.map(function (c) {
+    return c.id;
+  });
+  try {
+    var res = await fetch("/api/press-on/order", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF },
+      body: JSON.stringify({ order: ids }),
+    });
+    if (!res.ok) {
+      var errBody = {};
+      try {
+        errBody = await res.json();
+      } catch (ignored) {}
+      throw new Error(errBody.error || "Failed");
+    }
+    var data = await res.json();
+    if (data.items && data.items.length) {
+      var byId = {};
+      data.items.forEach(function (it) {
+        byId[it.id] = it.order;
+      });
+      pressOnCards.forEach(function (c) {
+        if (byId[c.id] != null) c.order = byId[c.id];
+      });
+      pressOnCards.sort(function (a, b) {
+        return a.order - b.order;
+      });
+    }
+    poDragOrderChanged = false;
+    toast("Card order saved", "success");
+  } catch (err) {
+    toast("Failed to save card order", "error");
+  } finally {
+    poSavingOrder = false;
+    updatePoSaveOrderButton();
+    if (!poDragOrderChanged) renderPressOnList();
+  }
 }
 
 var btnPoSaveOrder = document.getElementById("btn-po-save-order");
 if (btnPoSaveOrder)
-  btnPoSaveOrder.addEventListener("click", async function () {
-    if (!poDragOrderChanged) return;
-    var ids = pressOnCards.map(function (c) {
-      return c.id;
-    });
-    try {
-      var res = await fetch("/api/press-on/order", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF },
-        body: JSON.stringify({ order: ids }),
-      });
-      if (!res.ok) throw new Error("Failed");
-      poDragOrderChanged = false;
-      updatePoSaveOrderButton();
-      toast("Card order saved", "success");
-    } catch (err) {
-      toast("Failed to save card order", "error");
-    }
+  btnPoSaveOrder.addEventListener("click", function () {
+    savePressOnOrder();
   });
 
 async function loadPressOn() {
@@ -782,14 +812,16 @@ function renderPressOnList() {
       }
     }
     var thumb = img
-      ? '<img class="presson-card-thumb" src="' + img.url + '" alt="' + c.name + '" />'
+      ? '<img class="presson-card-thumb" src="' +
+        img.url +
+        '" alt="' +
+        c.name +
+        '" draggable="false" />'
       : '<div class="presson-card-thumb-placeholder">No image</div>';
     html +=
       '<div class="presson-card-item" data-idx="' +
       i +
-      '" draggable="' +
-      !isTouchDevice +
-      '">' +
+      '" draggable="true">' +
       '<span class="drag-handle po-drag-handle" data-po-drag-handle="true"></span>' +
       thumb +
       '<div class="presson-card-info"><h4>' +
@@ -809,8 +841,6 @@ function renderPressOnList() {
   }
   list.innerHTML = html;
 
-  var poDraggedIdx = -1;
-
   list.querySelectorAll(".presson-card-item").forEach(function (card) {
     card.addEventListener("click", function (e) {
       if (e.target.closest(".btn, .po-drag-handle")) return;
@@ -821,11 +851,11 @@ function renderPressOnList() {
         e.preventDefault();
         return;
       }
-      poDraggedIdx = parseInt(card.dataset.idx);
+      poDragIdx = parseInt(card.dataset.idx, 10);
       desktopDragging = true;
       card.classList.add("dragging");
       e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", String(poDraggedIdx));
+      e.dataTransfer.setData("text/plain", String(poDragIdx));
     });
 
     card.addEventListener("dragend", function () {
@@ -833,35 +863,9 @@ function renderPressOnList() {
       list.querySelectorAll(".presson-card-item").forEach(function (c) {
         c.classList.remove("drag-over");
       });
-      poDraggedIdx = -1;
+      poDragIdx = -1;
       desktopDragging = false;
       stopAutoScroll();
-    });
-
-    card.addEventListener("dragover", function (e) {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "move";
-      var targetIdx = parseInt(card.dataset.idx);
-      if (targetIdx !== poDraggedIdx) card.classList.add("drag-over");
-    });
-
-    card.addEventListener("dragleave", function () {
-      card.classList.remove("drag-over");
-    });
-
-    card.addEventListener("drop", function (e) {
-      e.preventDefault();
-      card.classList.remove("drag-over");
-      stopAutoScroll();
-      desktopDragging = false;
-      var targetIdx = parseInt(card.dataset.idx);
-      if (targetIdx === poDraggedIdx || poDraggedIdx === -1) return;
-      var dragged = pressOnCards[poDraggedIdx];
-      pressOnCards.splice(poDraggedIdx, 1);
-      pressOnCards.splice(targetIdx, 0, dragged);
-      poDragOrderChanged = true;
-      updatePoSaveOrderButton();
-      renderPressOnList();
     });
   });
 
@@ -914,6 +918,64 @@ function renderPressOnList() {
   });
   updatePoSaveOrderButton();
 }
+
+function reorderPressOnCardsTo(targetIdx, after) {
+  if (poDragIdx < 0 || targetIdx < 0 || targetIdx === poDragIdx) return;
+  var dragged = pressOnCards[poDragIdx];
+  if (!dragged) return;
+  var insertIdx = after ? targetIdx + 1 : targetIdx;
+  pressOnCards.splice(poDragIdx, 1);
+  if (poDragIdx < insertIdx) insertIdx--;
+  if (insertIdx < 0) insertIdx = 0;
+  if (insertIdx > pressOnCards.length) insertIdx = pressOnCards.length;
+  pressOnCards.splice(insertIdx, 0, dragged);
+  poDragIdx = -1;
+  poDragOrderChanged = true;
+  updatePoSaveOrderButton();
+  renderPressOnList();
+  savePressOnOrder();
+}
+
+function initPressOnDesktopDrag() {
+  var list = document.getElementById("presson-list");
+  if (!list) return;
+
+  list.addEventListener("dragover", function (e) {
+    if (poDragIdx < 0) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    var target = e.target.closest ? e.target.closest(".presson-card-item") : null;
+    list.querySelectorAll(".presson-card-item").forEach(function (c) {
+      c.classList.remove("drag-over");
+    });
+    if (target && parseInt(target.dataset.idx, 10) !== poDragIdx) {
+      target.classList.add("drag-over");
+    }
+  });
+
+  list.addEventListener("dragleave", function (e) {
+    if (poDragIdx < 0) return;
+    var target = e.target.closest ? e.target.closest(".presson-card-item") : null;
+    if (target) target.classList.remove("drag-over");
+  });
+
+  list.addEventListener("drop", function (e) {
+    if (poDragIdx < 0) return;
+    e.preventDefault();
+    stopAutoScroll();
+    desktopDragging = false;
+    list.querySelectorAll(".presson-card-item").forEach(function (c) {
+      c.classList.remove("drag-over");
+    });
+    var target = e.target.closest ? e.target.closest(".presson-card-item") : null;
+    if (!target) return;
+    var targetIdx = parseInt(target.dataset.idx, 10);
+    var rect = target.getBoundingClientRect();
+    reorderPressOnCardsTo(targetIdx, e.clientY > rect.top + rect.height / 2);
+  });
+}
+
+initPressOnDesktopDrag();
 
 var pressOnForm = document.getElementById("presson-create-form");
 if (pressOnForm)
@@ -1012,7 +1074,7 @@ function initPoTouchDrag() {
         cloneEl.style.transition = "none";
         document.body.appendChild(cloneEl);
         poTouchDrag.clone = cloneEl;
-      }, 400);
+      }, 200);
     },
     { passive: true },
   );
@@ -1067,11 +1129,9 @@ function initPoTouchDrag() {
     var targetIdx = targetCard ? parseInt(targetCard.dataset.idx) : -1;
 
     if (targetIdx >= 0 && targetIdx !== poTouchDrag.idx) {
-      var item = pressOnCards.splice(poTouchDrag.idx, 1)[0];
-      pressOnCards.splice(targetIdx, 0, item);
-      poDragOrderChanged = true;
-      updatePoSaveOrderButton();
-      renderPressOnList();
+      var rect = targetCard.getBoundingClientRect();
+      poDragIdx = poTouchDrag.idx;
+      reorderPressOnCardsTo(targetIdx, t.clientY > rect.top + rect.height / 2);
     }
 
     poTouchDrag.idx = -1;
