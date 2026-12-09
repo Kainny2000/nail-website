@@ -46,6 +46,7 @@ document.querySelectorAll(".admin-tab").forEach(function (tab) {
     if (target) target.classList.add("active");
     if (tab.dataset.tab === "tab-manager") loadImageGrid();
     if (tab.dataset.tab === "tab-presson") loadPressOn();
+    if (tab.dataset.tab === "tab-services") loadServices();
   });
 });
 
@@ -1095,3 +1096,161 @@ function initPoTouchDrag() {
 }
 
 initPoTouchDrag();
+
+var serviceCards = [];
+
+function escapeHtml(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+async function loadServices() {
+  try {
+    var res = await fetch("/api/services");
+    serviceCards = (await res.json()).items || [];
+    renderServicesList();
+  } catch (err) {
+    var list = document.getElementById("services-list");
+    if (list) list.innerHTML = '<div class="empty-state">Failed to load</div>';
+  }
+}
+
+function renderServicesList() {
+  var list = document.getElementById("services-list");
+  if (!list) return;
+  if (!serviceCards.length) {
+    list.innerHTML = '<div class="empty-state">No service cards available.</div>';
+    return;
+  }
+  var html = "";
+  for (var i = 0; i < serviceCards.length; i++) {
+    var s = serviceCards[i];
+    html +=
+      '<div class="service-card-item" data-id="' +
+      escapeHtml(s.id) +
+      '">' +
+      '<img class="service-card-icon" src="' +
+      escapeHtml(s.icon) +
+      '" alt="" />' +
+      '<div class="service-card-info"><h4>' +
+      escapeHtml(s.name) +
+      "</h4><p>" +
+      escapeHtml(s.description || "No description") +
+      "</p></div>" +
+      '<div class="service-card-meta">' +
+      '<span class="service-card-price">$' +
+      escapeHtml(s.price) +
+      "</span>" +
+      '<span class="service-card-category">' +
+      escapeHtml(s.category) +
+      "</span>" +
+      "</div>" +
+      '<div class="btn-group"><button class="btn btn-secondary btn-sm btn-sv-edit" data-id="' +
+      escapeHtml(s.id) +
+      '">Edit</button></div>' +
+      "</div>";
+  }
+  list.innerHTML = html;
+  list.querySelectorAll(".btn-sv-edit").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      editService(btn.dataset.id);
+    });
+  });
+}
+
+function editService(id) {
+  var card = null;
+  for (var i = 0; i < serviceCards.length; i++) {
+    if (serviceCards[i].id === id) {
+      card = serviceCards[i];
+      break;
+    }
+  }
+  if (!card) return;
+  document.getElementById("sv-id").value = card.id;
+  document.getElementById("sv-name").value = card.name || "";
+  document.getElementById("sv-description").value = card.description || "";
+  document.getElementById("sv-price").value = card.price != null ? card.price : "";
+  document.getElementById("sv-icon").value = card.icon || "/icons/Hard_nails.svg";
+  document.getElementById("sv-category").value = card.category || "nails";
+  document.getElementById("sv-addon").checked = !!card.isAddon;
+  document.getElementById("sv-form-header").textContent = "Edit: " + card.name;
+  document.getElementById("sv-submit-btn").disabled = false;
+  document.getElementById("btn-sv-reset").disabled = false;
+}
+
+var serviceForm = document.getElementById("service-edit-form");
+if (serviceForm)
+  serviceForm.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var id = document.getElementById("sv-id").value;
+    if (!id) {
+      toast("Select a card to edit first", "error");
+      return;
+    }
+    var name = document.getElementById("sv-name").value.trim();
+    if (!name) {
+      toast("Title is required", "error");
+      return;
+    }
+    var priceValue = document.getElementById("sv-price").value;
+    var payload = {
+      name: name,
+      description: document.getElementById("sv-description").value.trim(),
+      price: priceValue === "" ? 0 : parseInt(priceValue, 10) || 0,
+      icon: document.getElementById("sv-icon").value,
+      category: document.getElementById("sv-category").value,
+      isAddon: document.getElementById("sv-addon").checked,
+    };
+    try {
+      var res = await fetch("/api/services/" + id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || "Failed");
+      var data = await res.json();
+      replaceServiceCard(data.item);
+      renderServicesList();
+      editService(id);
+      toast("Card updated", "success");
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+
+var btnSvReset = document.getElementById("btn-sv-reset");
+if (btnSvReset)
+  btnSvReset.addEventListener("click", async function () {
+    var id = document.getElementById("sv-id").value;
+    if (!id) return;
+    if (!confirm("Reset this card to its default title and body?")) return;
+    try {
+      var res = await fetch("/api/services/" + id, {
+        method: "DELETE",
+        headers: { "X-CSRF-Token": CSRF },
+      });
+      if (!res.ok) throw new Error((await res.json()).error || "Failed");
+      var data = await res.json();
+      replaceServiceCard(data.item);
+      renderServicesList();
+      editService(id);
+      toast("Card reset to default", "info");
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+
+function replaceServiceCard(item) {
+  if (!item) return;
+  for (var i = 0; i < serviceCards.length; i++) {
+    if (serviceCards[i].id === item.id) {
+      serviceCards[i] = item;
+      return;
+    }
+  }
+}

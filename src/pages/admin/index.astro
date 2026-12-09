@@ -12,6 +12,7 @@ import {
 import { readPreAuth } from "../../server/lib/session";
 import { getEnv } from "../../server/lib/env";
 import { constantTimeEqual } from "../../server/lib/crypto";
+import { categories } from "../../data/services";
 import QRCode from "qrcode";
 
 const env = getEnv();
@@ -301,6 +302,9 @@ if (Astro.request.method === "POST") {
           <button class="admin-tab" data-tab="tab-presson">
             Press-On Cards
           </button>
+          <button class="admin-tab" data-tab="tab-services">
+            Service Cards
+          </button>
         </div>
 
         <div class="tab-content active" id="tab-upload">
@@ -451,6 +455,74 @@ if (Astro.request.method === "POST") {
               </div>
             </div>
             <div class="presson-list" id="presson-list">
+              <div class="empty-state">Loading...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-services">
+          <div class="card">
+            <h3 class="card-header" id="sv-form-header">
+              Select a Card to Edit
+            </h3>
+            <form id="service-edit-form">
+              <input type="hidden" id="sv-id" value="" />
+              <div class="form-inline">
+                <div class="form-group">
+                  <label for="sv-name">Title</label>
+                  <input id="sv-name" class="form-input" maxlength="100" required />
+                </div>
+                <div class="form-group">
+                  <label for="sv-price">Price</label>
+                  <input
+                    id="sv-price"
+                    class="form-input"
+                    type="number"
+                    min="0"
+                    step="1"
+                    placeholder="0"
+                  />
+                </div>
+                <div class="form-group">
+                  <label for="sv-icon">Icon</label>
+                  <select id="sv-icon" class="form-input">
+                    <option value="/icons/Hard_nails.svg">Hard nails</option>
+                    <option value="/icons/Soft_nails.svg">Soft nails</option>
+                    <option value="/icons/File_nails.svg">File nails</option>
+                    <option value="/icons/Pedicure.svg">Pedicure</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="sv-category">Category</label>
+                  <select id="sv-category" class="form-input">
+                    {categories.map((category) => (
+                      <option value={category.id}>{category.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="sv-description">Body</label>
+                <textarea id="sv-description" class="form-textarea" maxlength="500"></textarea>
+              </div>
+              <div class="form-group">
+                <label class="section-checkbox">
+                  <input type="checkbox" id="sv-addon" /> Add-on service
+                </label>
+              </div>
+              <div class="btn-group">
+                <button type="submit" class="btn btn-primary" id="sv-submit-btn" disabled>
+                  Save Changes
+                </button>
+                <button type="button" class="btn btn-secondary" id="btn-sv-reset" disabled>
+                  Reset to Default
+                </button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <h3 class="card-header">Service Cards</h3>
+            <div class="services-list" id="services-list">
               <div class="empty-state">Loading...</div>
             </div>
           </div>

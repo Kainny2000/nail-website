@@ -93,3 +93,7 @@ export async function mirrorManifest(manifest: unknown) {
 export async function mirrorPressOn(cards: unknown) {
   await mirrorJson("press-on.json", cards);
 }
+
+export async function mirrorServices(overrides: unknown) {
+  await mirrorJson("services.json", overrides);
+}

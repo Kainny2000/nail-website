@@ -6,37 +6,38 @@ area for managing uploads and press-on cards.
 
 ## Pages
 
-| Route                 | Purpose                                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `/`                   | Home page with a manifest-driven slideshow, navigation buttons, and short bio.                               |
-| `/gallery`            | Responsive image gallery built from the `gallery` section of the image manifest.                             |
-| `/services`           | Service and price estimator. Totals are calculated client-side and used to build a WhatsApp booking message. |
-| `/press-on`           | Press-on nail cards loaded from the runtime press-on store.                                                  |
-| `/admin`              | Password + TOTP login, image upload, image manager, drag-to-reorder, section assignment, and press-on CRUD.  |
-| `/api/auth/*`         | Login, TOTP verification, TOTP setup, and logout endpoints.                                                  |
-| `/api/images/*`       | Image listing, upload, metadata updates, deletion, and ordering.                                             |
-| `/api/uploads/[file]` | Streams processed images from the upload directory with immutable caching.                                   |
-| `/api/press-on/*`     | Press-on card listing, creation, update, deletion, and ordering.                                             |
-| `/api/healthz`        | Plain-text health check used by the deploy workflow.                                                         |
+| Route                 | Purpose                                                                                                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`                   | Home page with a manifest-driven slideshow, navigation buttons, and short bio.                                                                                                             |
+| `/gallery`            | Responsive image gallery built from the `gallery` section of the image manifest.                                                                                                           |
+| `/services`           | Service and price estimator. Card text and fields come from runtime overrides merged over static defaults. Totals are calculated client-side and used to build a WhatsApp booking message. |
+| `/press-on`           | Press-on nail cards loaded from the runtime press-on store.                                                                                                                                |
+| `/admin`              | Password + TOTP login, image upload, image manager, drag-to-reorder, section assignment, press-on CRUD, and service card editing.                                                          |
+| `/api/auth/*`         | Login, TOTP verification, TOTP setup, and logout endpoints.                                                                                                                                |
+| `/api/images/*`       | Image listing, upload, metadata updates, deletion, and ordering.                                                                                                                           |
+| `/api/uploads/[file]` | Streams processed images from the upload directory with immutable caching.                                                                                                                 |
+| `/api/press-on/*`     | Press-on card listing, creation, update, deletion, and ordering.                                                                                                                           |
+| `/api/services/*`     | Service card listing, per-card updates, and reset-to-default.                                                                                                                              |
+| `/api/healthz`        | Plain-text health check used by the deploy workflow.                                                                                                                                       |
 
 Pages are server-rendered. Public image pages read the manifest and verify that
 files exist before rendering.
 
 ## Components
 
-| Component                  | Responsibility                                                                          |
-| -------------------------- | --------------------------------------------------------------------------------------- |
-| `src/layouts/Layout.astro` | Shared HTML shell, Google Fonts, header, footer, and page slot.                         |
-| `Header.astro`             | Fixed navigation bar with logo and links to gallery, services, and press-on pages.      |
-| `Footer.astro`             | Location, service disclaimers, and copyright.                                           |
-| `HomeSlideshow.astro`      | Reads `slideshow` images, renders slides, and rotates them every 5 seconds.             |
-| `PicturesGrid.astro`       | Reads `gallery` images and renders the gallery grid or an empty state.                  |
-| `PictureCard.astro`        | Individual gallery image with a toggle-to-expand interaction.                           |
-| `PressOnGrid.astro`        | Loads active press-on cards, resolves their image references, and renders a grid.       |
-| `PressOnCard.astro`        | Individual press-on card with optional description and price.                           |
-| `PriceEstimator.astro`     | Renders services by category, tracks selections, calculates totals, and opens WhatsApp. |
-| `ServiceCard.astro`        | Service display card. Currently unused.                                                 |
-| `OnTheWorks.astro`         | Placeholder "under construction" component. Currently unused.                           |
+| Component                  | Responsibility                                                                                                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/layouts/Layout.astro` | Shared HTML shell, Google Fonts, header, footer, and page slot.                                                                                     |
+| `Header.astro`             | Fixed navigation bar with logo and links to gallery, services, and press-on pages.                                                                  |
+| `Footer.astro`             | Location, service disclaimers, and copyright.                                                                                                       |
+| `HomeSlideshow.astro`      | Reads `slideshow` images, renders slides, and rotates them every 5 seconds.                                                                         |
+| `PicturesGrid.astro`       | Reads `gallery` images and renders the gallery grid or an empty state.                                                                              |
+| `PictureCard.astro`        | Individual gallery image with a toggle-to-expand interaction.                                                                                       |
+| `PressOnGrid.astro`        | Loads active press-on cards, resolves their image references, and renders a grid.                                                                   |
+| `PressOnCard.astro`        | Individual press-on card with optional description and price.                                                                                       |
+| `PriceEstimator.astro`     | Loads services (static defaults merged with runtime overrides), renders them by category, tracks selections, calculates totals, and opens WhatsApp. |
+| `ServiceCard.astro`        | Service display card. Currently unused.                                                                                                             |
+| `OnTheWorks.astro`         | Placeholder "under construction" component. Currently unused.                                                                                       |
 
 ## Data
 
@@ -44,14 +45,14 @@ Runtime content is stored on the server, outside Git, under paths configured in
 `src/server/lib/paths.ts`:
 
 - `UPLOAD_DIR` (default `~/nail-uploads/`) stores processed WebP images.
-- `DATA_DIR` (default `~/nail-data/`) stores `manifest.json`, `press-on.json`, and `totp.json`.
+- `DATA_DIR` (default `~/nail-data/`) stores `manifest.json`, `press-on.json`, `services.json`, and `totp.json`.
 - `LOG_DIR` (default `~/log/`) stores `audit.log`.
 
 Production can optionally mirror runtime content into a separate development
 instance by setting `MIRROR_UPLOAD_DIR` and `MIRROR_DATA_DIR`. Mirroring is
 one-way (production is the source of truth): uploads, deletes, manifest edits,
-reorders, and press-on changes are copied after the primary write, and files or
-manifests that already match are skipped. Mirror paths that overlap primary
+reorders, press-on changes, and service overrides are copied after the primary
+write, and files or manifests that already match are skipped. Mirror paths that overlap primary
 storage are rejected, and `totp.json`, sessions, and audit logs are never
 mirrored. `npm run mirror:dev` performs an incremental reconcile; add
 `-- --delete` to remove mirror-only uploads or `-- --dry-run` to preview.
@@ -76,9 +77,12 @@ Press-on cards are stored separately in `press-on.json` with name,
 description, price, image ID, active flag, order, and timestamps. Card images
 reference entries in the image manifest.
 
-Static service and category data lives in `src/data/services.ts`. Prices,
-descriptions, icons, category assignments, and add-on flags are code-defined
-there. Icons are stored in `public/icons/`.
+Service card defaults (title, body, price, icon, category, and add-on flag) live
+in `src/data/services.ts`. Category headings remain code-defined there. Admin
+edits are stored as per-service overrides in `services.json`, keyed by service
+id and merged over the static defaults at render time. Resetting a card removes
+its override, restoring the code-defined values. Icons are stored in
+`public/icons/` and updates are limited to those existing files.
 
 The following data files are not currently consumed:
 
@@ -138,6 +142,8 @@ Other safeguards:
 - Drag-to-reorder images, with touch support.
 - Creating, editing, activating, ordering, and deleting press-on cards.
 - Selecting an existing image for a press-on card.
+- Editing service card title, body, price, icon, category, and add-on flag, with
+  reset-to-default for each card.
 
 ## Booking
 

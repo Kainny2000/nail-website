@@ -1,6 +1,9 @@
 ---
-import { services, categories } from "../data/services";
+import { categories } from "../data/services";
+import { getServices } from "../server/lib/services-store";
 import "../styles/components/price-estimator.css";
+
+const services = await getServices();
 ---
 
 <div class="price-estimator" id="price-estimator">
