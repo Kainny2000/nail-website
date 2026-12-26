@@ -25,7 +25,7 @@ protected admin area for managing images and press-on cards.
 - `src/pages/` contains public pages, the admin page, and API routes.
 - `src/components/` contains reusable Astro components.
 - `src/layouts/` contains the shared page layout.
-- `src/data/` contains static service and category defaults. Admin edits are stored at runtime in `DATA_DIR/services.json` as per-service overrides merged over these defaults.
+- `src/data/` contains static service and category defaults. Admin service edits are stored at runtime in `DATA_DIR/services.json` as per-service overrides merged over these defaults; editable category definitions are stored in `DATA_DIR/service-categories.json` with the static categories as the fallback.
 - `src/server/lib/` contains server-side auth, storage, session, CSRF, image, audit, rate-limit, and path logic.
 - `src/styles/` contains global, page, component, and admin CSS.
 - `public/` contains static assets, including the admin client script.

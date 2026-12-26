@@ -6,7 +6,7 @@ import {
   resetServiceOverride,
 } from "../../../server/lib/services-store";
 import { audit } from "../../../server/lib/audit";
-import { categories } from "../../../data/services";
+import { getServiceCategories } from "../../../server/lib/service-categories-store";
 
 const ICONS = [
   "/icons/Hard_nails.svg",
@@ -14,8 +14,6 @@ const ICONS = [
   "/icons/File_nails.svg",
   "/icons/Pedicure.svg",
 ];
-
-const CATEGORY_IDS = categories.map((c) => c.id);
 
 const IdParam = z.object({ id: z.string().min(1).max(64) });
 
@@ -28,10 +26,7 @@ const PatchBody = z
       .string()
       .refine((v) => ICONS.includes(v), { message: "Invalid icon" })
       .optional(),
-    category: z
-      .string()
-      .refine((v) => CATEGORY_IDS.includes(v), { message: "Invalid category" })
-      .optional(),
+    category: z.string().min(1).max(64).optional(),
     isAddon: z.boolean().optional(),
     basePrice: z.boolean().optional(),
   })
@@ -74,6 +69,15 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
         headers: { "Content-Type": "application/json" },
       },
     );
+  }
+  if (patchParsed.data.category) {
+    const categories = await getServiceCategories();
+    if (!categories.some((category) => category.id === patchParsed.data.category)) {
+      return new Response(JSON.stringify({ error: "Invalid category" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
   }
   const updated = await updateServiceOverride(parsed.data.id, patchParsed.data);
   if (!updated) {

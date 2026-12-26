@@ -12,7 +12,6 @@ import {
 import { readPreAuth } from "../../server/lib/session";
 import { getEnv } from "../../server/lib/env";
 import { constantTimeEqual } from "../../server/lib/crypto";
-import { categories } from "../../data/services";
 import QRCode from "qrcode";
 
 const env = getEnv();
@@ -393,63 +392,15 @@ if (Astro.request.method === "POST") {
 
         <div class="tab-content" id="tab-presson">
           <div class="card">
-            <h3 class="card-header" id="po-form-header">
-              Create New Card
-            </h3>
-            <form id="presson-create-form">
-              <input type="hidden" id="po-edit-id" value="" />
-              <div class="form-inline">
-                <div class="form-group">
-                  <label for="po-name">Card Name</label>
-                  <input
-                    id="po-name"
-                    class="form-input"
-                    required
-                    maxlength="100"
-                    placeholder="e.g. Glitter Set"
-                  />
-                </div>
-                <div class="form-group">
-                  <label for="po-price">Price</label>
-                  <input id="po-price" class="form-input" maxlength="50" placeholder="$25.00" />
-                </div>
-                <div class="form-group">
-                  <label for="po-description">Description</label>
-                  <input
-                    id="po-description"
-                    class="form-input"
-                    maxlength="500"
-                    placeholder="Short description"
-                  />
-                </div>
-                <div class="form-group" style="align-self:flex-end">
-                  <button type="submit" class="btn btn-primary" id="po-submit-btn">
-                    Add Card
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-secondary"
-                    id="btn-cancel-edit"
-                    style="display:none;margin-left:8px"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-              <div class="form-group" style="margin-top:12px">
-                <label>Card Image (select from uploaded)</label>
-                <div class="image-picker" id="po-image-picker"></div>
-                <input type="hidden" id="po-imageId" value="" />
-              </div>
-            </form>
-          </div>
-          <div class="card">
             <div class="batch-toolbar">
               <h3 class="card-header" style="margin:0">
-                Active Cards
+                Press-On Cards
               </h3>
-              <div class="batch-actions" id="po-batch-actions">
-                <button class="btn btn-primary btn-sm" id="btn-po-save-order" disabled>
+              <div class="batch-actions visible" id="po-batch-actions">
+                <button class="btn btn-primary btn-sm" id="btn-po-new">
+                  + New Card
+                </button>
+                <button class="btn btn-secondary btn-sm" id="btn-po-save-order" disabled>
                   Save Order
                 </button>
               </div>
@@ -462,72 +413,210 @@ if (Astro.request.method === "POST") {
 
         <div class="tab-content" id="tab-services">
           <div class="card">
-            <h3 class="card-header" id="sv-form-header">
-              Select a Card to Edit
-            </h3>
-            <form id="service-edit-form">
-              <input type="hidden" id="sv-id" value="" />
-              <div class="form-inline">
-                <div class="form-group">
-                  <label for="sv-name">Title</label>
-                  <input id="sv-name" class="form-input" maxlength="100" required />
-                </div>
-                <div class="form-group">
-                  <label for="sv-price">Price</label>
-                  <input
-                    id="sv-price"
-                    class="form-input"
-                    type="number"
-                    min="0"
-                    step="1"
-                    placeholder="0"
-                  />
-                </div>
-                <div class="form-group">
-                  <label for="sv-icon">Icon</label>
-                  <select id="sv-icon" class="form-input">
-                    <option value="/icons/Hard_nails.svg">Hard nails</option>
-                    <option value="/icons/Soft_nails.svg">Soft nails</option>
-                    <option value="/icons/File_nails.svg">File nails</option>
-                    <option value="/icons/Pedicure.svg">Pedicure</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="sv-category">Category</label>
-                  <select id="sv-category" class="form-input">
-                    {categories.map((category) => (
-                      <option value={category.id}>{category.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="sv-description">Body</label>
-                <textarea id="sv-description" class="form-textarea" maxlength="500"></textarea>
-              </div>
-              <div class="form-group">
-                <label class="section-checkbox">
-                  <input type="checkbox" id="sv-addon" /> Add-on service
-                </label>
-              </div>
-              <div class="btn-group">
-                <button type="submit" class="btn btn-primary" id="sv-submit-btn" disabled>
-                  Save Changes
-                </button>
-                <button type="button" class="btn btn-secondary" id="btn-sv-reset" disabled>
-                  Reset to Default
+            <div class="batch-toolbar">
+              <h3 class="card-header" style="margin:0">
+                Service Cards
+              </h3>
+              <div class="batch-actions visible">
+                <button class="btn btn-secondary btn-sm" id="btn-sv-categories">
+                  Manage Categories
                 </button>
               </div>
-            </form>
-          </div>
-          <div class="card">
-            <h3 class="card-header">Service Cards</h3>
+            </div>
             <div class="services-list" id="services-list">
               <div class="empty-state">Loading...</div>
             </div>
           </div>
         </div>
       </div>
+    )}
+
+    {state === "dashboard" && (
+      <>
+        <dialog class="admin-modal" id="presson-modal" aria-labelledby="po-modal-title">
+          <div class="admin-modal-card">
+            <div class="admin-modal-header">
+              <h3 id="po-modal-title">New Card</h3>
+              <button type="button" class="modal-close" data-close-dialog aria-label="Close">
+                &times;
+              </button>
+            </div>
+            <form id="presson-create-form">
+              <input type="hidden" id="po-edit-id" value="" />
+              <div class="admin-modal-body">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="po-name">Card Name</label>
+                    <input
+                      id="po-name"
+                      class="form-input"
+                      required
+                      maxlength="100"
+                      placeholder="e.g. Glitter Set"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label for="po-price">Price</label>
+                    <input id="po-price" class="form-input" maxlength="50" placeholder="$25.00" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="po-description">Description</label>
+                  <textarea
+                    id="po-description"
+                    class="form-textarea"
+                    maxlength="500"
+                    placeholder="Short description"
+                  ></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Card Image (select from uploaded)</label>
+                  <div class="image-picker" id="po-image-picker"></div>
+                  <input type="hidden" id="po-imageId" value="" />
+                </div>
+              </div>
+              <div class="admin-modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-dialog>
+                  Cancel
+                </button>
+                <button type="submit" class="btn btn-primary" id="po-submit-btn">
+                  Add Card
+                </button>
+              </div>
+            </form>
+          </div>
+        </dialog>
+
+        <dialog class="admin-modal" id="service-modal" aria-labelledby="sv-modal-title">
+          <div class="admin-modal-card">
+            <div class="admin-modal-header">
+              <h3 id="sv-modal-title">Edit Service</h3>
+              <button type="button" class="modal-close" data-close-dialog aria-label="Close">
+                &times;
+              </button>
+            </div>
+            <form id="service-edit-form">
+              <input type="hidden" id="sv-id" value="" />
+              <div class="admin-modal-body">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="sv-name">Title</label>
+                    <input id="sv-name" class="form-input" maxlength="100" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="sv-price">Price</label>
+                    <input
+                      id="sv-price"
+                      class="form-input"
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="sv-icon">Icon</label>
+                    <select id="sv-icon" class="form-input">
+                      <option value="/icons/Hard_nails.svg">Hard nails</option>
+                      <option value="/icons/Soft_nails.svg">Soft nails</option>
+                      <option value="/icons/File_nails.svg">File nails</option>
+                      <option value="/icons/Pedicure.svg">Pedicure</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="sv-category">Category</label>
+                    <select id="sv-category" class="form-input"></select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="sv-description">Body</label>
+                  <textarea id="sv-description" class="form-textarea" maxlength="500"></textarea>
+                </div>
+                <div class="form-group">
+                  <label class="section-checkbox">
+                    <input type="checkbox" id="sv-addon" /> Add-on service
+                  </label>
+                </div>
+              </div>
+              <div class="admin-modal-footer">
+                <button
+                  type="button"
+                  class="btn btn-secondary modal-action-start"
+                  id="btn-sv-reset"
+                  disabled
+                >
+                  Reset to Default
+                </button>
+                <button type="button" class="btn btn-secondary" data-close-dialog>
+                  Cancel
+                </button>
+                <button type="submit" class="btn btn-primary" id="sv-submit-btn" disabled>
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </dialog>
+
+        <dialog
+          class="admin-modal admin-modal-wide"
+          id="category-modal"
+          aria-labelledby="cat-modal-title"
+        >
+          <div class="admin-modal-card">
+            <div class="admin-modal-header">
+              <h3 id="cat-modal-title">Service Categories</h3>
+              <button type="button" class="modal-close" data-close-dialog aria-label="Close">
+                &times;
+              </button>
+            </div>
+            <div class="admin-modal-body">
+              <p class="modal-hint">
+                Categories appear in the public price estimator in this order. Renaming a category
+                updates its label everywhere; its internal ID stays stable.
+              </p>
+              <form id="category-create-form" class="category-create-form">
+                <h4>Add Category</h4>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="cat-new-name">Name</label>
+                    <input
+                      id="cat-new-name"
+                      class="form-input"
+                      maxlength="100"
+                      required
+                      placeholder="e.g. Diseño"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label for="cat-new-description">Description</label>
+                    <input
+                      id="cat-new-description"
+                      class="form-input"
+                      maxlength="500"
+                      placeholder="Short description"
+                    />
+                  </div>
+                </div>
+                <div class="category-create-actions">
+                  <label class="section-checkbox">
+                    <input type="checkbox" id="cat-new-plus" /> Show "+" on prices
+                  </label>
+                  <button type="submit" class="btn btn-primary btn-sm" id="cat-new-submit">
+                    Add Category
+                  </button>
+                </div>
+              </form>
+              <h4 class="category-manager-heading">Existing Categories</h4>
+              <div class="category-manager-list" id="category-manager-list">
+                <div class="empty-state">Loading...</div>
+              </div>
+            </div>
+          </div>
+        </dialog>
+      </>
     )}
 
     <div class="toast-container" id="toast-container"></div>

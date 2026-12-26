@@ -182,6 +182,8 @@ async function main() {
   await syncUploads();
   await syncJson("manifest.json");
   await syncJson("press-on.json");
+  await syncJson("services.json");
+  await syncJson("service-categories.json");
 
   console.log(
     `done: copied=${summary.copied} deleted=${summary.deleted} manifests=${summary.manifests} skipped=${summary.skipped}`,

@@ -1,5 +1,6 @@
 .picture-card-wrapper {
   position: relative;
+  align-self: start;
   width: 100%;
   border-radius: 1rem;
   overflow: hidden;
@@ -17,6 +18,10 @@
   background-size: 200% 100%;
   animation: loading 1.5s infinite;
   z-index: 1;
+}
+
+.picture-card-wrapper.loaded .skeleton-loader {
+  display: none;
 }
 
 @keyframes loading {

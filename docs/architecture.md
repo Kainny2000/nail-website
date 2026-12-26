@@ -6,19 +6,20 @@ area for managing uploads and press-on cards.
 
 ## Pages
 
-| Route                 | Purpose                                                                                                                                                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/`                   | Home page with a manifest-driven slideshow, navigation buttons, and short bio.                                                                                                             |
-| `/gallery`            | Responsive image gallery built from the `gallery` section of the image manifest.                                                                                                           |
-| `/services`           | Service and price estimator. Card text and fields come from runtime overrides merged over static defaults. Totals are calculated client-side and used to build a WhatsApp booking message. |
-| `/press-on`           | Press-on nail cards loaded from the runtime press-on store.                                                                                                                                |
-| `/admin`              | Password + TOTP login, image upload, image manager, drag-to-reorder, section assignment, press-on CRUD, and service card editing.                                                          |
-| `/api/auth/*`         | Login, TOTP verification, TOTP setup, and logout endpoints.                                                                                                                                |
-| `/api/images/*`       | Image listing, upload, metadata updates, deletion, and ordering.                                                                                                                           |
-| `/api/uploads/[file]` | Streams processed images from the upload directory with immutable caching.                                                                                                                 |
-| `/api/press-on/*`     | Press-on card listing, creation, update, deletion, and ordering.                                                                                                                           |
-| `/api/services/*`     | Service card listing, per-card updates, and reset-to-default.                                                                                                                              |
-| `/api/healthz`        | Plain-text health check used by the deploy workflow.                                                                                                                                       |
+| Route                       | Purpose                                                                                                                                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                         | Home page with a manifest-driven slideshow, navigation buttons, and short bio.                                                                                                                        |
+| `/gallery`                  | Responsive image gallery built from the `gallery` section of the image manifest.                                                                                                                      |
+| `/services`                 | Service and price estimator. Card text and fields come from runtime overrides merged over static defaults. Totals are calculated client-side and used to build a WhatsApp booking message.            |
+| `/press-on`                 | Press-on nail cards loaded from the runtime press-on store.                                                                                                                                           |
+| `/admin`                    | Password + TOTP login, image upload, image manager, drag-to-reorder, section assignment, press-on CRUD, service card editing, and category management. Card create/edit forms open in styled dialogs. |
+| `/api/auth/*`               | Login, TOTP verification, TOTP setup, and logout endpoints.                                                                                                                                           |
+| `/api/images/*`             | Image listing, upload, metadata updates, deletion, and ordering.                                                                                                                                      |
+| `/api/uploads/[file]`       | Streams processed images from the upload directory with immutable caching.                                                                                                                            |
+| `/api/press-on/*`           | Press-on card listing, creation, update, deletion, and ordering.                                                                                                                                      |
+| `/api/services/*`           | Service card listing, per-card updates, and reset-to-default.                                                                                                                                         |
+| `/api/service-categories/*` | Editable service category listing, creation, update, deletion, and ordering.                                                                                                                          |
+| `/api/healthz`              | Plain-text health check used by the deploy workflow.                                                                                                                                                  |
 
 Pages are server-rendered. Public image pages read the manifest and verify that
 files exist before rendering.
@@ -31,8 +32,8 @@ files exist before rendering.
 | `Header.astro`             | Fixed navigation bar with logo and links to gallery, services, and press-on pages.                                                                  |
 | `Footer.astro`             | Location, service disclaimers, and copyright.                                                                                                       |
 | `HomeSlideshow.astro`      | Reads `slideshow` images, renders slides, and rotates them every 5 seconds.                                                                         |
-| `PicturesGrid.astro`       | Reads `gallery` images and renders the gallery grid or an empty state.                                                                              |
-| `PictureCard.astro`        | Individual gallery image with a toggle-to-expand interaction.                                                                                       |
+| `PicturesGrid.astro`       | Reads `gallery` images and renders the gallery grid or an empty state. Cards align to their own height so mixed aspect ratios do not leave gaps.    |
+| `PictureCard.astro`        | Individual gallery image with a toggle-to-expand interaction and a loading skeleton cleared after the image loads or fails.                         |
 | `PressOnGrid.astro`        | Loads active press-on cards, resolves their image references, and renders a grid.                                                                   |
 | `PressOnCard.astro`        | Individual press-on card with optional description and price.                                                                                       |
 | `PriceEstimator.astro`     | Loads services (static defaults merged with runtime overrides), renders them by category, tracks selections, calculates totals, and opens WhatsApp. |
@@ -45,14 +46,15 @@ Runtime content is stored on the server, outside Git, under paths configured in
 `src/server/lib/paths.ts`:
 
 - `UPLOAD_DIR` (default `~/nail-uploads/`) stores processed WebP images.
-- `DATA_DIR` (default `~/nail-data/`) stores `manifest.json`, `press-on.json`, `services.json`, and `totp.json`.
+- `DATA_DIR` (default `~/nail-data/`) stores `manifest.json`, `press-on.json`, `services.json`, `service-categories.json`, and `totp.json`.
 - `LOG_DIR` (default `~/log/`) stores `audit.log`.
 
 Production can optionally mirror runtime content into a separate development
 instance by setting `MIRROR_UPLOAD_DIR` and `MIRROR_DATA_DIR`. Mirroring is
 one-way (production is the source of truth): uploads, deletes, manifest edits,
-reorders, press-on changes, and service overrides are copied after the primary
-write, and files or manifests that already match are skipped. Mirror paths that overlap primary
+reorders, press-on changes, service overrides, and service category definitions
+are copied after the primary write, and files or manifests that already match
+are skipped. Mirror paths that overlap primary
 storage are rejected, and `totp.json`, sessions, and audit logs are never
 mirrored. `npm run mirror:dev` performs an incremental reconcile; add
 `-- --delete` to remove mirror-only uploads or `-- --dry-run` to preview.
@@ -80,11 +82,21 @@ description, price, image ID, active flag, order, and timestamps. Card images
 reference entries in the image manifest.
 
 Service card defaults (title, body, price, icon, category, and add-on flag) live
-in `src/data/services.ts`. Category headings remain code-defined there. Admin
-edits are stored as per-service overrides in `services.json`, keyed by service
-id and merged over the static defaults at render time. Resetting a card removes
-its override, restoring the code-defined values. Icons are stored in
-`public/icons/` and updates are limited to those existing files.
+in `src/data/services.ts`. Admin edits are stored as per-service overrides in
+`services.json`, keyed by service id and merged over the static defaults at
+render time. Resetting a card removes its override, restoring the code-defined
+values. Icons are stored in `public/icons/` and updates are limited to those
+existing files.
+
+Service categories are also editable at runtime. `service-categories.json`
+holds the full ordered category list and is seeded from the default categories
+in `src/data/services.ts` when absent. Each category has a stable internal id,
+editable display name and description, and a `showPricePlus` flag that controls
+the "+" price suffix formerly hardcoded to the `nails` category. Category ids
+are generated from the name on creation and stay fixed when the display name is
+renamed. Deletion is blocked while any service still uses the category. The
+public price estimator reads runtime categories and groups services under them,
+so custom categories render without code changes.
 
 The following data files are not currently consumed:
 
@@ -108,6 +120,12 @@ CSS framework.
 
 The public identity uses warm off-white and dark brown tones. Admin styles use
 a dark surface palette. Preserve these systems when making UI changes.
+
+Gallery cards use `align-self: start` (via the grid alignment rules) so walls
+with mixed portrait and landscape images do not stretch a shorter card to the
+tallest row item. The skeleton loader fills only the card wrapper and is hidden
+once the image fires `load` or `error`, preventing a persistent loading strip
+below loaded images on mobile and tablet layouts.
 
 ## Authentication
 
@@ -142,11 +160,14 @@ Other safeguards:
 - Uploading one or more images with section and alt-text assignment.
 - Browsing images, changing sections, deleting images, and editing alt text.
 - Drag-to-reorder images; order auto-saves on drop (mouse and touch).
-- Creating, editing, activating, and deleting press-on cards; drag-to-reorder
-  auto-saves on drop (mouse and touch).
-- Selecting an existing image for a press-on card.
-- Editing service card title, body, price, icon, category, and add-on flag, with
-  reset-to-default for each card.
+- Creating, editing, activating, and deleting press-on cards; create and edit
+  forms open in a styled modal dialog over the card list, with drag-to-reorder
+  auto-saving on drop (mouse and touch).
+- Selecting an existing image for a press-on card inside the edit dialog.
+- Editing service card title, body, price, icon, category, and add-on flag in a
+  styled modal dialog, with reset-to-default for each card.
+- Managing service categories: adding, renaming, changing descriptions,
+  toggling the price "+" marker, reordering, and deleting unused categories.
 
 ## Booking
 

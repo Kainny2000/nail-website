@@ -33,6 +33,35 @@ function toast(msg, type) {
   }, 3000);
 }
 
+function openModal(dialog) {
+  if (!dialog) return;
+  if (typeof dialog.showModal === "function") {
+    if (!dialog.open) dialog.showModal();
+  } else {
+    dialog.setAttribute("open", "");
+  }
+}
+
+function closeModal(dialog) {
+  if (!dialog) return;
+  if (typeof dialog.close === "function") {
+    dialog.close();
+  } else {
+    dialog.removeAttribute("open");
+  }
+}
+
+document.querySelectorAll(".admin-modal").forEach(function (dialog) {
+  dialog.addEventListener("click", function (e) {
+    if (e.target === dialog) closeModal(dialog);
+  });
+  dialog.querySelectorAll("[data-close-dialog]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      closeModal(dialog);
+    });
+  });
+});
+
 document.querySelectorAll(".admin-tab").forEach(function (tab) {
   tab.addEventListener("click", function () {
     document.querySelectorAll(".admin-tab").forEach(function (t) {
@@ -875,7 +904,7 @@ function renderPressOnList() {
   var list = document.getElementById("presson-list");
   if (!list) return;
   if (!pressOnCards.length) {
-    list.innerHTML = '<div class="empty-state">No cards yet. Create one above.</div>';
+    list.innerHTML = '<div class="empty-state">No cards yet. Click New Card to create one.</div>';
     return;
   }
   var html = "";
@@ -956,23 +985,7 @@ function renderPressOnList() {
         }
       }
       if (!card) return;
-      document.getElementById("po-edit-id").value = card.id;
-      document.getElementById("po-name").value = card.name;
-      document.getElementById("po-price").value = card.price || "";
-      document.getElementById("po-description").value = card.description || "";
-      document.getElementById("po-imageId").value = card.imageId || "";
-      document.querySelectorAll(".image-picker-item").forEach(function (x) {
-        x.classList.remove("selected");
-      });
-      if (card.imageId) {
-        var pickerImg = document.querySelector(
-          '.image-picker-item[data-id="' + card.imageId + '"]',
-        );
-        if (pickerImg) pickerImg.classList.add("selected");
-      }
-      document.getElementById("po-form-header").textContent = "Edit Card";
-      document.getElementById("po-submit-btn").textContent = "Save Changes";
-      document.getElementById("btn-cancel-edit").style.display = "inline-flex";
+      openPressOnEdit(card);
     });
   });
   list.querySelectorAll(".btn-po-delete").forEach(function (btn) {
@@ -1054,6 +1067,37 @@ function initPressOnDesktopDrag() {
 
 initPressOnDesktopDrag();
 
+var pressOnModal = document.getElementById("presson-modal");
+if (pressOnModal) pressOnModal.addEventListener("close", resetPressOnForm);
+
+var btnPoNew = document.getElementById("btn-po-new");
+if (btnPoNew)
+  btnPoNew.addEventListener("click", function () {
+    openPressOnCreate();
+  });
+
+function openPressOnCreate() {
+  resetPressOnForm();
+  openModal(pressOnModal);
+  var nameInput = document.getElementById("po-name");
+  if (nameInput) nameInput.focus();
+}
+
+function openPressOnEdit(card) {
+  resetPressOnForm();
+  document.getElementById("po-edit-id").value = card.id;
+  document.getElementById("po-name").value = card.name || "";
+  document.getElementById("po-price").value = card.price || "";
+  document.getElementById("po-description").value = card.description || "";
+  document.getElementById("po-imageId").value = card.imageId || "";
+  document.querySelectorAll(".image-picker-item").forEach(function (item) {
+    item.classList.toggle("selected", item.dataset.id === card.imageId);
+  });
+  document.getElementById("po-modal-title").textContent = "Edit Card";
+  document.getElementById("po-submit-btn").textContent = "Save Changes";
+  openModal(pressOnModal);
+}
+
 var pressOnForm = document.getElementById("presson-create-form");
 if (pressOnForm)
   pressOnForm.addEventListener("submit", async function (e) {
@@ -1067,6 +1111,8 @@ if (pressOnForm)
       toast("Name is required", "error");
       return;
     }
+    var submitBtn = document.getElementById("po-submit-btn");
+    if (submitBtn) submitBtn.disabled = true;
     try {
       var method = editId ? "PATCH" : "POST";
       var url = editId ? "/api/press-on/" + editId : "/api/press-on";
@@ -1095,14 +1141,14 @@ if (pressOnForm)
         toast("Card created", "success");
       }
       renderPressOnList();
+      closeModal(pressOnModal);
       resetPressOnForm();
     } catch (err) {
       toast(err.message, "error");
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
   });
-
-var btnCancelEdit = document.getElementById("btn-cancel-edit");
-if (btnCancelEdit) btnCancelEdit.addEventListener("click", resetPressOnForm);
 
 function resetPressOnForm() {
   document.getElementById("po-edit-id").value = "";
@@ -1113,9 +1159,9 @@ function resetPressOnForm() {
   document.querySelectorAll(".image-picker-item").forEach(function (x) {
     x.classList.remove("selected");
   });
-  document.getElementById("po-form-header").textContent = "Create New Card";
+  document.getElementById("po-modal-title").textContent = "New Card";
   document.getElementById("po-submit-btn").textContent = "Add Card";
-  document.getElementById("btn-cancel-edit").style.display = "none";
+  document.getElementById("po-submit-btn").disabled = false;
 }
 
 var poTouchDrag = { timer: null, idx: -1, clone: null, sx: 0, sy: 0, moved: false, active: false };
@@ -1235,6 +1281,9 @@ function initPoTouchDrag() {
 initPoTouchDrag();
 
 var serviceCards = [];
+var serviceCategories = [];
+var serviceModal = document.getElementById("service-modal");
+var categoryModal = document.getElementById("category-modal");
 
 function escapeHtml(value) {
   return String(value == null ? "" : value)
@@ -1245,11 +1294,35 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
+function getCategory(id) {
+  for (var i = 0; i < serviceCategories.length; i++) {
+    if (serviceCategories[i].id === id) return serviceCategories[i];
+  }
+  return null;
+}
+
+function getCategoryName(id) {
+  var category = getCategory(id);
+  return category ? category.name : id;
+}
+
+function countServicesInCategory(id) {
+  var count = 0;
+  for (var i = 0; i < serviceCards.length; i++) {
+    if (serviceCards[i].category === id) count++;
+  }
+  return count;
+}
+
 async function loadServices() {
   try {
-    var res = await fetch("/api/services");
-    serviceCards = (await res.json()).items || [];
+    var results = await Promise.all([fetch("/api/services"), fetch("/api/service-categories")]);
+    if (!results[0].ok || !results[1].ok) throw new Error("Failed to load services");
+    var data = await Promise.all([results[0].json(), results[1].json()]);
+    serviceCards = data[0].items || [];
+    serviceCategories = data[1].items || [];
     renderServicesList();
+    renderCategoryManager();
   } catch (err) {
     var list = document.getElementById("services-list");
     if (list) list.innerHTML = '<div class="empty-state">Failed to load</div>';
@@ -1283,7 +1356,7 @@ function renderServicesList() {
       escapeHtml(s.price) +
       "</span>" +
       '<span class="service-card-category">' +
-      escapeHtml(s.category) +
+      escapeHtml(getCategoryName(s.category)) +
       "</span>" +
       "</div>" +
       '<div class="btn-group"><button class="btn btn-secondary btn-sm btn-sv-edit" data-id="' +
@@ -1299,6 +1372,57 @@ function renderServicesList() {
   });
 }
 
+function populateServiceCategoryOptions(selectedId) {
+  var select = document.getElementById("sv-category");
+  if (!select) return;
+  var found = false;
+  var html = "";
+  for (var i = 0; i < serviceCategories.length; i++) {
+    var category = serviceCategories[i];
+    if (category.id === selectedId) found = true;
+    html +=
+      '<option value="' + escapeHtml(category.id) + '">' + escapeHtml(category.name) + "</option>";
+  }
+  if (selectedId && !found) {
+    html +=
+      '<option value="' +
+      escapeHtml(selectedId) +
+      '">' +
+      escapeHtml(selectedId) +
+      " (missing)</option>";
+  }
+  if (!html) html = '<option value="">No categories available</option>';
+  select.innerHTML = html;
+  if (selectedId) {
+    select.value = selectedId;
+  } else if (serviceCategories.length) {
+    select.value = serviceCategories[0].id;
+  }
+}
+
+function fillServiceForm(card) {
+  document.getElementById("sv-id").value = card.id;
+  document.getElementById("sv-name").value = card.name || "";
+  document.getElementById("sv-description").value = card.description || "";
+  document.getElementById("sv-price").value = card.price != null ? card.price : "";
+  document.getElementById("sv-icon").value = card.icon || "/icons/Hard_nails.svg";
+  populateServiceCategoryOptions(card.category || "");
+  document.getElementById("sv-addon").checked = !!card.isAddon;
+}
+
+function resetServiceForm() {
+  document.getElementById("sv-id").value = "";
+  document.getElementById("sv-name").value = "";
+  document.getElementById("sv-description").value = "";
+  document.getElementById("sv-price").value = "";
+  document.getElementById("sv-addon").checked = false;
+  populateServiceCategoryOptions("");
+  document.getElementById("sv-submit-btn").disabled = true;
+  document.getElementById("btn-sv-reset").disabled = true;
+}
+
+if (serviceModal) serviceModal.addEventListener("close", resetServiceForm);
+
 function editService(id) {
   var card = null;
   for (var i = 0; i < serviceCards.length; i++) {
@@ -1308,16 +1432,11 @@ function editService(id) {
     }
   }
   if (!card) return;
-  document.getElementById("sv-id").value = card.id;
-  document.getElementById("sv-name").value = card.name || "";
-  document.getElementById("sv-description").value = card.description || "";
-  document.getElementById("sv-price").value = card.price != null ? card.price : "";
-  document.getElementById("sv-icon").value = card.icon || "/icons/Hard_nails.svg";
-  document.getElementById("sv-category").value = card.category || "nails";
-  document.getElementById("sv-addon").checked = !!card.isAddon;
-  document.getElementById("sv-form-header").textContent = "Edit: " + card.name;
+  fillServiceForm(card);
+  document.getElementById("sv-modal-title").textContent = "Edit Service";
   document.getElementById("sv-submit-btn").disabled = false;
   document.getElementById("btn-sv-reset").disabled = false;
+  openModal(serviceModal);
 }
 
 var serviceForm = document.getElementById("service-edit-form");
@@ -1334,15 +1453,22 @@ if (serviceForm)
       toast("Title is required", "error");
       return;
     }
+    var category = document.getElementById("sv-category").value;
+    if (!category) {
+      toast("Choose a category for this service", "error");
+      return;
+    }
     var priceValue = document.getElementById("sv-price").value;
     var payload = {
       name: name,
       description: document.getElementById("sv-description").value.trim(),
       price: priceValue === "" ? 0 : parseInt(priceValue, 10) || 0,
       icon: document.getElementById("sv-icon").value,
-      category: document.getElementById("sv-category").value,
+      category: category,
       isAddon: document.getElementById("sv-addon").checked,
     };
+    var submitBtn = document.getElementById("sv-submit-btn");
+    if (submitBtn) submitBtn.disabled = true;
     try {
       var res = await fetch("/api/services/" + id, {
         method: "PATCH",
@@ -1353,10 +1479,11 @@ if (serviceForm)
       var data = await res.json();
       replaceServiceCard(data.item);
       renderServicesList();
-      editService(id);
+      closeModal(serviceModal);
       toast("Card updated", "success");
     } catch (err) {
       toast(err.message, "error");
+      if (submitBtn) submitBtn.disabled = false;
     }
   });
 
@@ -1366,6 +1493,7 @@ if (btnSvReset)
     var id = document.getElementById("sv-id").value;
     if (!id) return;
     if (!confirm("Reset this card to its default title and body?")) return;
+    btnSvReset.disabled = true;
     try {
       var res = await fetch("/api/services/" + id, {
         method: "DELETE",
@@ -1375,10 +1503,228 @@ if (btnSvReset)
       var data = await res.json();
       replaceServiceCard(data.item);
       renderServicesList();
-      editService(id);
+      fillServiceForm(data.item);
       toast("Card reset to default", "info");
     } catch (err) {
       toast(err.message, "error");
+    } finally {
+      if (serviceModal && serviceModal.open) btnSvReset.disabled = false;
+    }
+  });
+
+function renderCategoryManager() {
+  var list = document.getElementById("category-manager-list");
+  if (!list) return;
+  if (!serviceCategories.length) {
+    list.innerHTML = '<div class="empty-state">No categories yet. Add one above.</div>';
+    return;
+  }
+  var html = "";
+  for (var i = 0; i < serviceCategories.length; i++) {
+    var category = serviceCategories[i];
+    var usage = countServicesInCategory(category.id);
+    html +=
+      '<div class="category-manager-item" data-id="' +
+      escapeHtml(category.id) +
+      '">' +
+      '<div class="category-manager-fields">' +
+      '<div class="form-group"><label>Name</label><input class="form-input cat-name" maxlength="100" value="' +
+      escapeHtml(category.name) +
+      '" /></div>' +
+      '<div class="form-group"><label>Description</label><input class="form-input cat-description" maxlength="500" value="' +
+      escapeHtml(category.description) +
+      '" /></div>' +
+      "</div>" +
+      '<div class="category-manager-meta">' +
+      '<label class="section-checkbox"><input type="checkbox" class="cat-plus"' +
+      (category.showPricePlus ? " checked" : "") +
+      ' /> Show "+" on prices</label>' +
+      '<span class="category-usage">' +
+      usage +
+      " service" +
+      (usage === 1 ? "" : "s") +
+      "</span>" +
+      "</div>" +
+      '<div class="category-manager-actions">' +
+      '<button type="button" class="btn btn-secondary cat-up"' +
+      (i === 0 ? " disabled" : "") +
+      ">Move up</button>" +
+      '<button type="button" class="btn btn-secondary cat-down"' +
+      (i === serviceCategories.length - 1 ? " disabled" : "") +
+      ">Move down</button>" +
+      '<button type="button" class="btn btn-primary cat-save">Save</button>' +
+      '<button type="button" class="btn btn-danger cat-delete">Delete</button>' +
+      "</div>" +
+      "</div>";
+  }
+  list.innerHTML = html;
+  list.querySelectorAll(".category-manager-item").forEach(function (item, index) {
+    var id = item.dataset.id;
+    var saveBtn = item.querySelector(".cat-save");
+    var deleteBtn = item.querySelector(".cat-delete");
+    var upBtn = item.querySelector(".cat-up");
+    var downBtn = item.querySelector(".cat-down");
+
+    if (saveBtn)
+      saveBtn.addEventListener("click", async function () {
+        var nameInput = item.querySelector(".cat-name");
+        var descriptionInput = item.querySelector(".cat-description");
+        var plusInput = item.querySelector(".cat-plus");
+        var name = nameInput ? nameInput.value.trim() : "";
+        if (!name) {
+          toast("Category name is required", "error");
+          return;
+        }
+        saveBtn.disabled = true;
+        try {
+          var res = await fetch("/api/service-categories/" + encodeURIComponent(id), {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF },
+            body: JSON.stringify({
+              name: name,
+              description: descriptionInput ? descriptionInput.value.trim() : "",
+              showPricePlus: !!(plusInput && plusInput.checked),
+            }),
+          });
+          if (!res.ok) throw new Error((await res.json()).error || "Failed");
+          var data = await res.json();
+          for (var k = 0; k < serviceCategories.length; k++) {
+            if (serviceCategories[k].id === id) {
+              serviceCategories[k] = data.item;
+              break;
+            }
+          }
+          renderCategoryManager();
+          renderServicesList();
+          toast("Category updated", "success");
+        } catch (err) {
+          toast(err.message, "error");
+          saveBtn.disabled = false;
+        }
+      });
+
+    if (deleteBtn)
+      deleteBtn.addEventListener("click", async function () {
+        var category = getCategory(id);
+        if (!category) return;
+        if (!confirm('Delete category "' + category.name + '"?')) return;
+        deleteBtn.disabled = true;
+        try {
+          var res = await fetch("/api/service-categories/" + encodeURIComponent(id), {
+            method: "DELETE",
+            headers: { "X-CSRF-Token": CSRF },
+          });
+          if (!res.ok) throw new Error((await res.json()).error || "Failed");
+          serviceCategories = serviceCategories.filter(function (item) {
+            return item.id !== id;
+          });
+          renderCategoryManager();
+          renderServicesList();
+          toast("Category deleted", "info");
+        } catch (err) {
+          toast(err.message, "error");
+          deleteBtn.disabled = false;
+        }
+      });
+
+    if (upBtn)
+      upBtn.addEventListener("click", function () {
+        if (index <= 0) return;
+        var current = serviceCategories[index];
+        serviceCategories[index] = serviceCategories[index - 1];
+        serviceCategories[index - 1] = current;
+        renderCategoryManager();
+        saveCategoryOrder();
+      });
+
+    if (downBtn)
+      downBtn.addEventListener("click", function () {
+        if (index >= serviceCategories.length - 1) return;
+        var current = serviceCategories[index];
+        serviceCategories[index] = serviceCategories[index + 1];
+        serviceCategories[index + 1] = current;
+        renderCategoryManager();
+        saveCategoryOrder();
+      });
+  });
+}
+
+var categoryOrderSaving = false;
+var categoryOrderDirty = false;
+
+async function saveCategoryOrder() {
+  categoryOrderDirty = true;
+  if (categoryOrderSaving) return;
+  categoryOrderSaving = true;
+  try {
+    while (categoryOrderDirty) {
+      categoryOrderDirty = false;
+      var ids = serviceCategories.map(function (category) {
+        return category.id;
+      });
+      var res = await fetch("/api/service-categories/order", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF },
+        body: JSON.stringify({ order: ids }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || "Failed");
+      var data = await res.json();
+      if (data.items && !categoryOrderDirty) serviceCategories = data.items;
+    }
+    renderCategoryManager();
+    toast("Category order saved", "success");
+  } catch (err) {
+    categoryOrderDirty = false;
+    toast(err.message || "Failed to save category order", "error");
+    await loadServices();
+  } finally {
+    categoryOrderSaving = false;
+  }
+}
+
+var btnSvCategories = document.getElementById("btn-sv-categories");
+if (btnSvCategories)
+  btnSvCategories.addEventListener("click", function () {
+    renderCategoryManager();
+    openModal(categoryModal);
+  });
+
+var categoryCreateForm = document.getElementById("category-create-form");
+if (categoryCreateForm)
+  categoryCreateForm.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var nameInput = document.getElementById("cat-new-name");
+    var descriptionInput = document.getElementById("cat-new-description");
+    var plusInput = document.getElementById("cat-new-plus");
+    var submitBtn = document.getElementById("cat-new-submit");
+    var name = nameInput.value.trim();
+    if (!name) {
+      toast("Category name is required", "error");
+      return;
+    }
+    submitBtn.disabled = true;
+    try {
+      var res = await fetch("/api/service-categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF },
+        body: JSON.stringify({
+          name: name,
+          description: descriptionInput.value.trim(),
+          showPricePlus: plusInput.checked,
+        }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || "Failed");
+      var data = await res.json();
+      serviceCategories.push(data.item);
+      categoryCreateForm.reset();
+      renderCategoryManager();
+      renderServicesList();
+      toast("Category added", "success");
+      nameInput.focus();
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      submitBtn.disabled = false;
     }
   });
 

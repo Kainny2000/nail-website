@@ -97,3 +97,7 @@ export async function mirrorPressOn(cards: unknown) {
 export async function mirrorServices(overrides: unknown) {
   await mirrorJson("services.json", overrides);
 }
+
+export async function mirrorServiceCategories(categories: unknown) {
+  await mirrorJson("service-categories.json", categories);
+}

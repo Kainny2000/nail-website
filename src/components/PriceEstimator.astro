@@ -1,9 +1,10 @@
 ---
-import { categories } from "../data/services";
 import { getServices } from "../server/lib/services-store";
+import { getServiceCategories } from "../server/lib/service-categories-store";
 import "../styles/components/price-estimator.css";
 
-const services = await getServices();
+const [services, categories] = await Promise.all([getServices(), getServiceCategories()]);
+const categoryById = new Map(categories.map((category) => [category.id, category]));
 ---
 
 <div class="price-estimator" id="price-estimator">
@@ -16,32 +17,36 @@ const services = await getServices();
           <div class="services-list">
             {services
               .filter((s) => s.category === category.id)
-              .map((service) => (
-                <div
-                  class={`service-item ${service.isAddon ? "addon-item" : "base-item"}`}
-                  data-id={service.id}
-                  data-price={service.price}
-                  data-category={service.category}
-                  data-addon={service.isAddon ? "true" : "false"}
-                >
-                  <div class="service-info">
-                    <img src={service.icon} alt="" class="service-icon" />
-                    <div class="service-details">
-                      <span class="service-name">{service.name}</span>
-                      <span class="service-description">{service.description}</span>
+              .map((service) => {
+                const showPlus = categoryById.get(service.category)?.showPricePlus === true;
+                return (
+                  <div
+                    class={`service-item ${service.isAddon ? "addon-item" : "base-item"}`}
+                    data-id={service.id}
+                    data-price={service.price}
+                    data-category={service.category}
+                    data-plus={showPlus ? "true" : "false"}
+                    data-addon={service.isAddon ? "true" : "false"}
+                  >
+                    <div class="service-info">
+                      <img src={service.icon} alt="" class="service-icon" />
+                      <div class="service-details">
+                        <span class="service-name">{service.name}</span>
+                        <span class="service-description">{service.description}</span>
+                      </div>
+                    </div>
+                    <div class="service-action">
+                      <span class="service-price">
+                        ${service.price}
+                        {showPlus ? "+" : ""}
+                      </span>
+                      <button class="select-btn" aria-label={`Seleccionar ${service.name}`}>
+                        <span class="btn-icon">+</span>
+                      </button>
                     </div>
                   </div>
-                  <div class="service-action">
-                    <span class="service-price">
-                      ${service.price}
-                      {service.category === "nails" ? "+" : ""}
-                    </span>
-                    <button class="select-btn" aria-label={`Seleccionar ${service.name}`}>
-                      <span class="btn-icon">+</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
           </div>
         </div>
       ))}
@@ -107,19 +112,19 @@ const services = await getServices();
     } else {
       selectedList.innerHTML = "";
       let total = 0;
-      let hasNails = false;
+      let hasPlus = false;
       selectedServices.forEach((service) => {
-        if (service.category === "nails") hasNails = true;
+        if (service.showPlus) hasPlus = true;
         const item = document.createElement("div");
         item.className = "selected-item";
         item.innerHTML = `
           <span>${service.name}</span>
-          <span>$${service.price}${service.category === "nails" ? "+" : ""}</span>
+          <span>$${service.price}${service.showPlus ? "+" : ""}</span>
         `;
         selectedList.appendChild(item);
         total += service.price;
       });
-      totalPriceEl.textContent = `$${total}${hasNails ? "+" : ""}`;
+      totalPriceEl.textContent = `$${total}${hasPlus ? "+" : ""}`;
       bookBtn.disabled = false;
     }
 
@@ -140,6 +145,7 @@ const services = await getServices();
       const nameEl = item.querySelector(".service-name");
       const priceStr = item.dataset.price;
       const category = item.dataset.category;
+      const showPlus = item.dataset.plus === "true";
 
       if (!id || !nameEl || !priceStr) return;
 
@@ -149,7 +155,7 @@ const services = await getServices();
       if (selectedServices.has(id)) {
         selectedServices.delete(id);
       } else {
-        selectedServices.set(id, { name, price, category });
+        selectedServices.set(id, { name, price, category, showPlus });
       }
       updateUI();
     });
@@ -159,13 +165,13 @@ const services = await getServices();
     bookBtn.addEventListener("click", () => {
       if (!bookBtn.disabled) {
         let message = "Hola, me gustaría reservar una cita. Mis servicios seleccionados son:\n\n";
-        let hasNails = false;
+        let hasPlus = false;
         selectedServices.forEach((service) => {
-          if (service.category === "nails") hasNails = true;
-          message += `- ${service.name}: $${service.price}${service.category === "nails" ? "+" : ""}\n`;
+          if (service.showPlus) hasPlus = true;
+          message += `- ${service.name}: $${service.price}${service.showPlus ? "+" : ""}\n`;
         });
         const total = Array.from(selectedServices.values()).reduce((sum, s) => sum + s.price, 0);
-        message += `\nTotal estimado: $${total}${hasNails ? "+" : ""}`;
+        message += `\nTotal estimado: $${total}${hasPlus ? "+" : ""}`;
 
         const encodedMessage = encodeURIComponent(message);
         window.open(`https://wa.me/3852410496?text=${encodedMessage}`, "_blank");

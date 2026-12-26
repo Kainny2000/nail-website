@@ -13,12 +13,18 @@ export interface Category {
   id: string;
   name: string;
   description: string;
+  showPricePlus: boolean;
 }
 
 export const categories: Category[] = [
-  { id: 'nails', name: 'Uñas', description: 'Servicios principales de uñas' },
-  { id: 'removal', name: 'Retirado', description: 'Servicios de remoción' },
-  { id: 'pedicure', name: 'Pedicuras', description: 'Servicios de pedicura' },
+  {
+    id: 'nails',
+    name: 'Uñas',
+    description: 'Servicios principales de uñas',
+    showPricePlus: true,
+  },
+  { id: 'removal', name: 'Retirado', description: 'Servicios de remoción', showPricePlus: false },
+  { id: 'pedicure', name: 'Pedicuras', description: 'Servicios de pedicura', showPricePlus: false },
 ];
 
 export const services: Service[] = [

@@ -19,6 +19,8 @@ const { src, alt } = Astro.props;
       loading="lazy"
       decoding="async"
       class="gallery-image"
+      onload="this.closest('.picture-card-wrapper').classList.add('loaded')"
+      onerror="this.closest('.picture-card-wrapper').classList.add('loaded')"
     />
     <div class="image-overlay">
       <span class="zoom-icon">🔍</span>
